@@ -305,11 +305,12 @@
   }
 }
 .battle .timelines {
+  --timeline-inline-padding: 12px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 0;
   align-items: center;
-  padding: 4px 12px;
+  padding: 4px var(--timeline-inline-padding);
 }
 .battle .timelines .timeline {
   width: max-content;
@@ -323,5 +324,5 @@
   border-left: 1px solid #c9bd9840;
 }
 @container battle-canvas (max-width:760px) {
-  .battle .timelines { padding-inline: 4px; }
+  .battle .timelines { --timeline-inline-padding: 4px; }
 }

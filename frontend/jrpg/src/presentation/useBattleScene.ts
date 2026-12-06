@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { advanceOpening, type BattleSceneCheckpoint } from "./battleSceneState.ts";
+import { advanceOpening, openingDurationMs, openingExitMs, type BattleSceneCheckpoint } from "./battleSceneState.ts";
 
 export function useBattleScene(checkpoint: BattleSceneCheckpoint,
   onCheckpoint?: (checkpoint: BattleSceneCheckpoint) => Promise<void>) {
@@ -12,8 +12,7 @@ export function useBattleScene(checkpoint: BattleSceneCheckpoint,
     let alive = true, saving = false, failed = false, timer: ReturnType<typeof setTimeout>;
     let latest = checkpoint;
     let stageStart = performance.now();
-    const boundaries = [1500,2200,2500];
-    let boundary = boundaries.find(value => value > checkpoint.openingElapsedMs) ?? 2500;
+    let boundary = checkpoint.openingElapsedMs < openingExitMs ? openingExitMs : openingDurationMs;
     const schedule = () => {
       if (!alive || latest.phase === "main") return;
       timer = setTimeout(() => void step(), Math.max(0,boundary-latest.openingElapsedMs-(performance.now()-stageStart)));
@@ -29,7 +28,7 @@ export function useBattleScene(checkpoint: BattleSceneCheckpoint,
         // the announcement or transition before they have appeared on screen.
         latest = next; stageStart = performance.now(); failed = false;
         setCurrent(next);setError("");
-        boundary = boundaries.find(value => value > boundary) ?? 2500;
+        boundary = openingDurationMs;
         schedule();
       } catch (cause) {
         failed = true;

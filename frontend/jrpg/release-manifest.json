@@ -2,9 +2,9 @@
   "source": "monopomo-jrpg-demo",
   "base": "/jrpg/",
   "format": "lossless WebP; original dimensions and alpha",
-  "asset_count": 190,
-  "source_bytes": 157385071,
-  "bytes": 113185561,
+  "asset_count": 191,
+  "source_bytes": 159057520,
+  "bytes": 114264987,
   "assets": [
     {
       "file": "public/assets/action-icons/axe.webp",
@@ -1031,6 +1031,12 @@
       "sha256": "6873ecf4ad5039a6f4fcbc445f3678ea86a6424c947a100db584b51804a7c43d",
       "source_bytes": 2109739,
       "bytes": 1470492
+    },
+    {
+      "file": "public/assets/ui/memory-atlas/parchment-subtle-v1.webp",
+      "sha256": "177fc92232abe8975b1d8c2decff84a0ee4d120598df60d514b5d6cd241ec416",
+      "source_bytes": 1672449,
+      "bytes": 1079426
     },
     {
       "file": "public/assets/ui/camp-window-skins/textures-refined/tavern.webp",

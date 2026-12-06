@@ -251,18 +251,8 @@
    Their AP and icons use normal flow, not the old portrait-relative offsets. */
 .battle-card-scene .card-unit-status .battle-status-unit {
   position:relative;display:flex;flex-direction:column;gap:0;
-  width:90%;height:auto;box-sizing:border-box;padding:4px 8px;
-  border:1px solid transparent;background:rgb(23 29 27 / 50%);
-}
-/* Measured readouts: enemy 465.36 x 120, focus 346.95 x 120, queue 234 x 79.6.
-   Source: 2172 x 724. Preserve one 1/12 art scale on both axes: 253/12 high,
-   348/12 wide corners. Repeat rails for all widths; never stretch the art. */
-.battle-card-scene .card-unit-status .battle-status-unit::after {
-  content:"";position:absolute;inset:-16px -7px;z-index:6;pointer-events:none;
-  border:21.083333px solid transparent;border-inline-width:29px;
-  border-image-source:url("/jrpg/assets/ui/battle-frames/status-binding-pale-gold-v1.webp");
-  border-image-slice:253 348;border-image-width:21.083333px 29px;border-image-repeat:repeat;
-  image-rendering:pixelated;
+  width:90%;height:auto;box-sizing:border-box;padding:5px 9px;
+  border:0;
 }
 .battle-card-scene .status-placement-below .battle-status-unit { margin-inline:auto;height:100%; }
 .battle-card-scene .hero-anchor .card-unit-status { display:block; }
@@ -298,7 +288,7 @@
 }
 .battle-card-scene .card-unit-status .status-portrait-column .unit-status-icons {
   grid-column:1;grid-row:1;margin:0;align-self:end;
-  --status-icon-size:28px;gap:3px 2px;
+  --status-icon-size:26px;--status-more-width:28px;gap:3px 4px;
 }
 .battle-card-scene .card-unit-status .hero-heading {
   display:grid;grid-template-columns:minmax(0,1fr) 44px 42px 44px;
@@ -394,7 +384,11 @@
 .battle-card-scene .enemy-anchor .enemy-name > .ap-readout { grid-column:3;grid-row:1; }
 .battle-card-scene .enemy-anchor .enemy-name .battle-live-stats { grid-column:4;grid-row:1;margin:0; }
 .battle-card-scene .enemy-anchor .enemy-name > .intent {
-  grid-column:2;grid-row:1;justify-self:stretch;justify-content:flex-start;max-width:100%;
+  position:relative;grid-column:2;grid-row:1;justify-self:stretch;justify-content:flex-start;
+  max-width:100%;color:#e7d4a9;
+}
+.battle-card-scene .enemy-anchor .enemy-name > .intent > span {
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);
 }
 .battle-card-scene .enemy-anchor .card-unit-status .gauge.hp { grid-column:2;grid-row:2; }
 .battle-card-scene .enemy-anchor .card-unit-status .enemy-details {

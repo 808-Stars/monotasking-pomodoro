@@ -10,7 +10,8 @@ export interface BattleSceneCheckpoint {
   openingElapsedMs: number;
 }
 
-export const openingDurationMs = 2500;
+export const openingExitMs = 600;
+export const openingDurationMs = 820;
 
 export function sceneKeyFor(battle: Pick<BattleState, "id" | "finale">): string {
   return `${battle.id}:${battle.finale?.stage ?? 0}`;

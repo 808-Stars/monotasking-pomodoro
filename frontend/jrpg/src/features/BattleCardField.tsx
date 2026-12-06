@@ -1,27 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import type { Unit } from "../game/battle.ts";
-import { alignCommandCombatants, cardLayoutMetrics, emphasizeCards, HERO_STATUS_WIDTH, HERO_STATUS_HEIGHT, layoutCards, layoutCardReadouts, layoutCommandPanel, spreadRestingColumn, widenBattleCenter } from "../presentation/battleCardLayout.ts";
+import { alignCommandCombatants, cardLayoutMetrics, emphasizeCards, HERO_STATUS_WIDTH, HERO_STATUS_HEIGHT, layoutCards, layoutCardReadouts, spreadRestingColumn, widenBattleCenter } from "../presentation/battleCardLayout.ts";
 import { portraitSource } from "../presentation/battlePortraits.ts";
 import type { bossAppearance } from "../presentation/enemyArt.ts";
 import type { BattleLayoutGate } from "../presentation/useBattleDirector.ts";
 import { isConfirmKey } from "../presentation/keyboard.ts";
 
 export function BattleCardField({party,enemies,appearance,focusId,waitingId,selectedTarget,legalTargets,
-  inputReady,highlightedId,onHighlight,onSelect,onMoving,gateRef,feedback,status,commands,enemyCommands,enemyCommandId,feedbackToken,hitIds,evadeIds,actingId,supportAction,children}: {
+  inputReady,highlightedId,onHighlight,onSelect,onMoving,gateRef,feedback,status,commands,enemyCommands,enemyCommandId,feedbackToken,hitIds,evadeIds,fallIds,reviveIds,actingId,supportAction,retreatPlayback,children}: {
   party: Unit[]; enemies: Unit[]; appearance: ReturnType<typeof bossAppearance>;
   focusId: string|null; waitingId: string|null; selectedTarget?: string; legalTargets: readonly string[];
   inputReady: boolean; highlightedId: string|null; onHighlight:(id:string|null)=>void;
   onSelect:(id:string)=>void; onMoving:(moving:boolean)=>void;
   gateRef?: MutableRefObject<BattleLayoutGate|null>;
   feedback:(unit:Unit)=>ReactNode; feedbackToken:string;hitIds:readonly string[]; evadeIds:readonly string[]; actingId?:string;
+  fallIds: readonly string[]; reviveIds: readonly string[];
   status:(unit:Unit)=>ReactNode;
   commands?:ReactNode;
   enemyCommands?:ReactNode;enemyCommandId?:string;
   supportAction?:boolean;
+  retreatPlayback?:number;
   children?:ReactNode;
 }) {
   const field=useRef<HTMLDivElement>(null);
-  const commandWidth=useRef(238);
   const [size,setSize]=useState({width:1280,height:400});
   const [forced,setForced]=useState<string|null|undefined>(undefined);
   const shownFocus=forced === undefined ? focusId : forced;
@@ -39,6 +40,21 @@ export function BattleCardField({party,enemies,appearance,focusId,waitingId,sele
     const observer=new ResizeObserver(measure);observer.observe(field.current);
     return ()=>observer.disconnect();
   },[]);
+  useLayoutEffect(()=>{
+    if(retreatPlayback===undefined||!field.current)return;
+    const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const keyframes=reducedMotion ? [{opacity:0}] : [
+      {translate:"0 0",opacity:1},
+      {translate:"0 32px",opacity:.92,offset:.42},
+      {translate:"0 156px",opacity:0},
+    ];
+    const departures=Array.from(field.current.querySelectorAll(".hero-anchor"),(card,index)=>card.animate(keyframes,{
+      duration:reducedMotion?0:320,
+      delay:reducedMotion?0:index*24,
+      easing:"cubic-bezier(.5,0,.8,.7)",fill:"both",
+    }));
+    return ()=>departures.forEach(animation=>animation.cancel());
+  },[retreatPlayback]);
   const signature=`${shownFocus}:${size.width}:${size.height}:${party.map(unit=>unit.id).join(",")}:${enemies.map(unit=>unit.id).join(",")}`;
   useLayoutEffect(()=>{
     moving.current=true;onMovingRef.current(true);
@@ -101,24 +117,27 @@ export function BattleCardField({party,enemies,appearance,focusId,waitingId,sele
   })),{width:size.width,height:size.height,focusId:shownFocus,
     focusedSize:referencePortrait ? referencePortrait.size*fitScale : undefined}),{width:size.width,focusId:shownFocus});
   const all=[...enemies,...party];
-  const playerCommandPanel=commands&&waitingId===shownFocus
-    ?layoutCommandPanel(slots,{width:size.width,height:size.height,focusId:shownFocus}):null;
-  useLayoutEffect(()=>{
-    if(playerCommandPanel)commandWidth.current=playerCommandPanel.width;
-  },[playerCommandPanel?.width]);
+  const playerCommandPanel=!!commands&&!!shownFocus&&waitingId===shownFocus&&enemies.length>0;
+  // Move the anchors so portraits, effects, targets and attached readouts all
+  // share the same offset. Leave the reserved party slots in place.
+  const prominentOffset=enemies.length===1 ? -4 : 44;
+  const handBottom=Math.min(size.height-12,...slots.filter(slot=>slot.status.placement==="right")
+    .map(slot=>Math.min(slot.y-slot.size/2,slot.status.y)-14));
+  const handTop=Math.max(0,...slots.filter(slot=>slot.status.placement==="below")
+    .map(slot=>slot.status.y+prominentOffset+112+8));
+  const handWidth=Math.min(1320,size.width-24);
   const showEnemyCommands=!!enemyCommands&&enemies.some(unit=>unit.id===enemyCommandId);
-  const enemyPanelWidth=Math.min(commandWidth.current,Math.max(0,size.width-16));
-  const commandPanel=playerCommandPanel??(showEnemyCommands?{
+  const enemyPanelWidth=Math.min(308,Math.max(0,size.width-16));
+  const commandPanel=showEnemyCommands?{
     x:(size.width-enemyPanelWidth)/2,
-    y:size.height/2-Math.min(160,(size.height-16)/4),
+    y:handBottom-65,
     width:enemyPanelWidth,
-  }:null);
-  return <div className="battle-field card-battle-field" ref={field} aria-label="头像卡片战场">
+  }:null;
+  return <div className="battle-field card-battle-field" ref={field} aria-label="头像卡片战场" inert={retreatPlayback!==undefined}>
     <div className="card-battle-viewport">
     <div className="card-battle-plane" style={{
       width:size.width,height:size.height,left:0,top:0,
     }}>
-    <div className="card-field-divider" aria-hidden="true" />
     {slots.map(slot=>{
       const unit=all.find(value=>value.id===slot.id)!;
       const statusScale=slot.enemy ? 1 : slot.id===shownFocus
@@ -127,12 +146,14 @@ export function BattleCardField({party,enemies,appearance,focusId,waitingId,sele
       const statusBaseHeight=!slot.enemy&&slot.id===shownFocus ? 112 : HERO_STATUS_HEIGHT;
       const statusWidth=slot.enemy ? 520 : statusBaseWidth*statusScale;
       const legal=legalTargets.includes(unit.id);
-      const feedbackClass=hitIds.includes(unit.id)?"card-hit":evadeIds.includes(unit.id)?"card-evade":
+      const feedbackClass=fallIds.includes(unit.id)?"card-fall":reviveIds.includes(unit.id)?"card-revive":
+        hitIds.includes(unit.id)?"card-hit":evadeIds.includes(unit.id)?"card-evade":
         actingId===unit.id?(supportAction?"card-support":"card-action"):"";
-      const cardY=slot.y+(slot.enemy||slot.id===shownFocus?44:0);
+      const cardY=slot.y+(slot.enemy||slot.id===shownFocus?prominentOffset:0);
       // Keep the complete square effect above the casing. Fit its existing art
       // into the available headroom without resizing cards or covering Timeline.
-      const feedbackSize=Math.max(0,Math.min(256,slot.size*.82,cardY-slot.size/2-12));
+      const prominent=slot.enemy||slot.id===shownFocus;
+      const feedbackSize=Math.max(0,Math.min(256,slot.size*(prominent ? .86 : 1.04),cardY-slot.size/2-12));
       return <div key={unit.id} className={`battle-card-unit-anchor ${slot.enemy?"enemy-anchor":"hero-anchor"} ${shownFocus===unit.id?"focus-anchor":""}`}
         role="group" aria-label={`${unit.name}卡片与状态`}
         style={{left:slot.x,top:cardY,width:slot.size,height:slot.size}}>
@@ -145,7 +166,7 @@ export function BattleCardField({party,enemies,appearance,focusId,waitingId,sele
         onFocus={()=>onHighlight(unit.id)} onBlur={()=>onHighlight(null)}
         onClick={()=>{if(inputReady&&!moving.current&&legal)onSelect(unit.id);}}
         onKeyDown={event=>{
-          // A live menu owns both confirm keys; pointer input still selects targets.
+          // A live menu owns confirmation; pointer input still selects targets.
           if(isConfirmKey(event.key)&&((commands&&waitingId)||enemyCommands))return;
           if(isConfirmKey(event.key)){event.preventDefault();if(inputReady&&!moving.current&&legal)onSelect(unit.id);}
         }}>
@@ -172,8 +193,10 @@ export function BattleCardField({party,enemies,appearance,focusId,waitingId,sele
       </div>
       </div>;
     })}
-    {commandPanel&&<div className="card-unit-commands" style={{left:commandPanel.x,top:commandPanel.y,
-      width:commandPanel.width}}>
+    {(playerCommandPanel||commandPanel)&&<div className={`card-unit-commands${playerCommandPanel?" card-unit-commands-hand":""}`}
+      style={playerCommandPanel?{left:(size.width-handWidth)/2,top:Math.min(handBottom,handTop),
+        height:Math.max(0,handBottom-handTop),width:handWidth}:commandPanel?{
+        left:commandPanel.x,top:commandPanel.y,width:commandPanel.width}:undefined}>
       {playerCommandPanel?commands:enemyCommands}
     </div>}
     </div>

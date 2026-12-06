@@ -43,13 +43,14 @@ function splitLogCard(item:ReactNode,element:HTMLElement,capacity:number):ReactN
 }
 
 export function BattleLog({state}:{state:BattleState}) {
-  const entries=battleLogEntries(state);
-  return <div className="battle-log-content battle-log-paged">
-    <p className="battle-log-note">按指令分组 · 保留最近60条完整记录 · 超长记录按结果续页</p>
-    <BattlePages label="战斗记录" resetKey={state.id} splitOversized={splitLogCard}>
+  const entries=[...battleLogEntries(state)].reverse();
+  const compact=entries.length<=3&&entries.reduce((count,entry)=>count+entry.lines.length,0)<=10;
+  return <div className="battle-log-content battle-log-paged" data-log-compact={compact||undefined}
+    data-seed-cursor={state.sandbox?state.rng.cursor:undefined}>
+    {entries.length>0&&<p className="battle-log-note">{entries.length} 条记录</p>}
+    <BattlePages label="战斗记录" resetKey={state.id} splitOversized={splitLogCard} compactControls>
       {entries.map((entry,index)=><LogCard key={index} entry={entry}/>)}
     </BattlePages>
     {!entries.length&&<p>尚无战斗记录。</p>}
-    <p className="battle-log-debug">Seed cursor {state.rng.cursor}</p>
   </div>;
 }

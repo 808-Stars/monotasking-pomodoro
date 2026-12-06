@@ -1,0 +1,69 @@
+/* Special combat signals layer over the shared translucent readout. */
+.battle-card-scene .card-unit-status .status-readout .gauge[data-low-hp] { --gauge-ink:#e59c82; }
+.battle-card-scene .card-unit-status .gauge[data-low-hp] > b { color:#ffbfaa; }
+.battle-card-scene .gauge-alert {
+  display:inline-grid;place-items:center;vertical-align:1px;margin-inline-end:4px;
+  width:12px;height:12px;background:#e8a189;color:#39211d;font:bold 10px/1 Arial,sans-serif;
+  clip-path:polygon(2px 0,100% 0,100% calc(100% - 2px),calc(100% - 2px) 100%,0 100%,0 2px);
+}
+.battle-card-scene .shield-near-label {
+  flex:none;padding:3px 2px;margin-inline-start:-2px;color:#ffe0a1;
+  font:12px/1 SimSun,serif;white-space:nowrap;
+}
+.battle-card-scene .card-unit-status .unit-status-icon[data-tactical-priority="2"] {
+  outline:1px solid #ffcc8a;outline-offset:0;
+}
+
+.battle-card-scene .timelines .timeline[data-round-track="current"] .timeline-title {
+  color:#f4e2b8;background:#c6a26b1e;border-inline-start:2px solid transparent;
+}
+.battle-card-scene .timelines .timeline[data-round-track="next"] .timeline-title {
+  color:#b9cacc;background:#68848918;border-inline-start:2px solid #91a9ac85;
+}
+.battle-card-scene .timelines .timeline[data-round-track="next"] .timeline-title b { color:#b9cacc; }
+.battle-card-scene .timeline .turn { position:relative;border-bottom-color:#9cb69b; }
+.battle-card-scene .timeline .turn.enemy-turn { border-bottom:2px solid #d7a081; }
+.battle-card-scene .timeline .turn.current-turn { background:#8e74523b;border-color:#ebd19d;box-shadow:0 0 0 2px #ead098; }
+.battle-card-scene .timeline .turn.current-turn::after {
+  content:"";position:absolute;top:0;left:calc(50% - 5px);width:10px;height:5px;background:#f3dca7;
+  clip-path:polygon(0 0,100% 0,70% 100%,30% 100%);
+}
+.battle-card-scene .timeline .turn > small {
+  position:absolute;right:1px;bottom:1px;padding:2px;color:#f9e0a8;background:#1a2625;font:bold 11px/1 Arial,SimSun,sans-serif;
+}
+.battle-card-scene .timeline .turn-danger {
+  position:absolute;top:1px;right:1px;width:12px;height:13px;display:grid;place-items:center;
+  color:#3c231b;background:#f1a78e;font:bold 11px/1 Arial,sans-serif;
+  clip-path:polygon(2px 0,100% 0,100% 11px,10px 100%,0 100%,0 2px);
+}
+
+.battle-card-scene .command-menu-tools { align-items:center;gap:7px; }
+.battle-card-scene .command-shortcut { display:inline-flex;align-items:center;gap:3px;color:#c8c3ad;font:13px/1 SimSun,serif;white-space:nowrap; }
+.battle-card-scene .actor-command-menu kbd {
+  display:inline-grid;place-items:center;min-width:15px;padding:1px 3px;border:1px solid currentColor;
+  color:inherit;font:600 11px/1 Arial,sans-serif;letter-spacing:0;
+}
+.battle-card-scene :is(.enemy-command-menu,.command-confirm-actions) kbd { margin-inline-start:7px;vertical-align:2px; }
+.battle-card-scene .battle-page-controls kbd { vertical-align:2px; }
+
+.enemy-intent-inspect { display:grid;gap:8px; }
+.enemy-intent-inspect .command-detail-entry-heading {
+  padding:8px 10px;background:#c8ad7218;border-inline-start:2px solid #d0ae78;
+}
+.battle-info-paged .enemy-intent-inspect .intent-weakness-note { color:#c7c1a8;border-top:1px solid #c8ad723a;padding-top:8px; }
+.battle-canvas-overlays > .battle-card-detail > article.battle-info-paged:has(> .battle-log-paged) {
+  height:650px;max-height:calc(100% - 40px);background:#1c2c2bf5;border-color:#c4ae8266;
+}
+.battle-canvas-overlays > .battle-card-detail > article.battle-info-paged:has(> .battle-log-paged[data-log-compact]) { height:440px; }
+.battle-info-paged:has(> .battle-log-paged) .command-detail-heading { padding-bottom:10px;border-bottom:1px solid #c4ae824a; }
+.battle.battle-status-popover:has(.status-popover-heading) { background:#1d2e2cf7;border-color:#c4ae827a; }
+.battle-status-popover:has(.status-popover-heading) .battle-pages { height:144px;gap:3px; }
+.battle-status-popover:has(.status-popover-heading) .battle-page-viewport { gap:3px; }
+.status-popover-heading { display:flex;justify-content:space-between;align-items:center;margin-bottom:8px; }
+.battle-status-popover .status-popover-heading p { margin:0; }
+.status-popover-heading button { background:transparent;border:0;padding:0 5px;color:#e9d2a2;font:22px/1 Arial,sans-serif; }
+.status-popover-item {
+  display:flex;align-items:center;gap:8px;min-height:24px;padding-bottom:3px;
+  border-bottom:1px solid #c8ad7238;color:#e9dec6;font:14px/1.35 SimSun,serif;
+}
+.battle.battle-status-popover .status-popover-item .unit-status-icon { --status-icon-size:22px; }

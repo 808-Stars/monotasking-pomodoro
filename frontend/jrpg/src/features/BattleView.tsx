@@ -1,10 +1,10 @@
-import { useEffect, useState, type MutableRefObject } from "react";
-import { BattleScene, BattleEntryCurtains } from "./BattleScene.tsx";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { BattleScene } from "./BattleScene.tsx";
 import { BattleCardField } from "./BattleCardField.tsx";
 import { BattleInfoDialog } from "./BattleInfoDialog.tsx";
 import { useBattleScene } from "../presentation/useBattleScene.ts";
-import { advanceOpening, createSceneCheckpoint, sceneKeyFor, isBattleInputReady, type BattleSceneCheckpoint } from "../presentation/battleSceneState.ts";
-import { legalCardTargets, recommendedCardTarget, selectedCardTarget } from "../presentation/battleCardTargets.ts";
+import { advanceOpening, createSceneCheckpoint, openingDurationMs, sceneKeyFor, isBattleInputReady, type BattleSceneCheckpoint } from "../presentation/battleSceneState.ts";
+import { legalCardTargets, recommendedCardTarget } from "../presentation/battleCardTargets.ts";
 import { portraitSource } from "../presentation/battlePortraits.ts";
 import type { BattleFocus } from "../presentation/battleFocus.ts";
 import type { BattleLayoutGate } from "../presentation/useBattleDirector.ts";
@@ -20,7 +20,7 @@ import { BattleLog } from "../presentation/BattleLog.tsx";
 import {TimelinePages} from "../presentation/TimelinePages.tsx";
 import { BattleCommandMenu } from "../presentation/BattleCommandMenu.tsx";
 import { EnemyCommandMenu } from "../presentation/EnemyCommandMenu.tsx";
-import { menuForTurn, enterCommandMenu, backCommandMenu, adjustCommandBP, type CommandBranch, type CommandMenuState } from "../presentation/battleCommandMenu.ts";
+import { menuForTurn, enterCommandMenu, backCommandMenu, adjustCommandBP, cycleCommandBP, type CommandBranch, type CommandMenuState } from "../presentation/battleCommandMenu.ts";
 import {
   feedbackFor,
   theatreActionIcon,
@@ -50,6 +50,8 @@ import { jobSkills } from "../game/camp/jobData.ts";
 import { medicineEffects } from "../game/camp/medicineEffects.ts";
 import "./battle-stage.css";
 import "./battle-status-strip.css";
+import "./battle-pixel-glass.css";
+import "./battle-combat-hud.css";
 import "../../public/action-icons.css";
 const weaknessIconFiles: Record<string, string> = {
   剑: "sword",
@@ -65,30 +67,30 @@ const weaknessIconFiles: Record<string, string> = {
   土: "earth",
   雷: "thunder",
 };
-export const intentInfo: Record<string, { tag: string; detail: string }> = {
-  矛刺: { tag: "单体 · 枪", detail: "随机一名存活角色受到K1.0物理伤害。" },
-  蓄矛: { tag: "蓄势", detail: "准备下一次行动的蓄势重刺；Break取消蓄势。" },
-  蓄势重刺: { tag: "单体 · 枪", detail: "随机一名存活角色受到K1.6物理伤害。" },
+export const intentInfo: Record<string, { tag: string; cue: string; tone: "guard"|"charge"|"strike"|"danger"; detail: string }> = {
+  矛刺: { tag: "单体 · 枪", cue:"单体", tone:"strike", detail: "随机一名存活角色受到K1.0物理伤害。" },
+  蓄矛: { tag: "蓄势", cue:"蓄势", tone:"charge", detail: "准备下一次行动的蓄势重刺；Break取消蓄势。" },
+  蓄势重刺: { tag: "单体 · 枪", cue:"重击 · 单体", tone:"danger", detail: "随机一名存活角色受到K1.6物理伤害。" },
   护库架盾: {
-    tag: "友军 · 防护",
+    tag: "友军 · 防护", cue:"护卫", tone:"guard",
     detail:
       "优先为存活首领、其次为矛卫施加物防提升2轮；无队友则保护自身。使用既有固定强度Buff，不转移攻击目标。",
   },
-  盾击: { tag: "单体 · 物理", detail: "随机一名存活角色受到K0.9物理伤害。" },
+  盾击: { tag: "单体 · 物理", cue:"单体", tone:"strike", detail: "随机一名存活角色受到K0.9物理伤害。" },
   核账: {
-    tag: "强化 · 蓄势",
+    tag: "强化 · 蓄势", cue:"强化 · 蓄势", tone:"charge",
     detail: "物攻提升2轮，准备重剑清算。半血阶段另获得属防提升2轮。",
   },
   重剑清算: {
-    tag: "危险 · 随机两人",
+    tag: "危险 · 随机两人", cue:"随机两人", tone:"danger",
     detail: "随机2名不同存活角色，各受到K1.6物理伤害。Break取消待发重剑。",
   },
   金砂迸射: {
-    tag: "全体 · 土",
+    tag: "全体 · 土", cue:"全体 · 土", tone:"danger",
     detail:
       "全体土属性魔法K0.9；每个未被回避的Hit向存活目标输入25混乱AP，按目标韧性确定性换层。25为Demo临时参数。",
   },
-  铸金斩: { tag: "单体 · 物理", detail: "随机一名存活角色受到K1.3物理伤害。" },
+  铸金斩: { tag: "单体 · 物理", cue:"单体", tone:"strike", detail: "随机一名存活角色受到K1.3物理伤害。" },
 };
 export function Gauge({
   value,
@@ -101,8 +103,9 @@ export function Gauge({
   label: string;
   tone?: string;
 }) {
+  const critical=tone==="hp"&&value>0&&value/max<=.25;
   return (
-    <div className={`gauge ${tone}`}>
+    <div className={`gauge ${tone}`} data-low-hp={critical||undefined}>
       <span className="gauge-label" aria-label={label}>
         {Array.from(label).map((letter,index)=><span key={index} aria-hidden="true">{letter}</span>)}
       </span>
@@ -114,6 +117,7 @@ export function Gauge({
         />
       </div>
       <b>
+        {critical&&<span className="gauge-alert" title="生命危急" aria-label="生命危急">!</span>}
         {Math.floor(value)}
         <small> / {max}</small>
       </b>
@@ -210,13 +214,17 @@ export default function BattleView({
   const speed = 1, reducedMotion = false;
   const [layoutMoving,setLayoutMoving] = useState(false);
   const [highlightedId,setHighlightedId] = useState<string | null>(null);
-  const [info,setInfo] = useState<"skills" | "codex" | null>(null);
+  const [info,setInfo] = useState<"skills" | "codex" | "controls" | "command" | null>(null);
   const [infoEnemyId,setInfoEnemyId] = useState<string|null>(null);
-  const scene = useBattleScene(sceneCheckpoint ?? advanceOpening(createSceneCheckpoint(sceneKeyFor(s)),2500), onSceneCheckpoint);
+  const scene = useBattleScene(sceneCheckpoint ?? advanceOpening(createSceneCheckpoint(sceneKeyFor(s)),openingDurationMs), onSceneCheckpoint);
+  const opening = scene.checkpoint.phase === "opening";
   const ready = isBattleInputReady({phase:scene.checkpoint.phase,busy,layoutMoving,outcome:s.outcome});
   const commandsLocked = !ready;
   const resultVisible = scene.checkpoint.phase === "main" && !busy && !layoutMoving;
   const finishReady = resultVisible && settlementReady;
+  const [closingReplay,setClosingReplay] = useState(0);
+  const replayButton = useRef<HTMLButtonElement>(null);
+  const restoreReplayFocus = useRef(false);
   useEffect(() => { onInputReady?.(ready); }, [ready,onInputReady]);
   useEffect(() => { if(resultVisible && s.outcome !== "active") onResultReady?.(); },[resultVisible,s.outcome,onResultReady]);
   const [mode, setMode] = useState<"attack" | "skill" | "item">("attack");
@@ -276,12 +284,12 @@ export default function BattleView({
     const effects = [
       ...new Set(events.map(theatreEffectFor).filter((e): e is string => !!e)),
     ];
-    // Weakness and critical have readable labels; avoid stacking three large
-    // impact drawings over the same hit. Break alone merits a second layer.
+    // Labels carry routine weakness and shield feedback. Keep the distinct
+    // critical accent and let visible shield shards take priority over KO dust.
     const visible = effects.filter(
       (e) =>
         effects.length === 1 ||
-        !["weak", "critical", "shield", "ko"].includes(e),
+        !["weak", "shield"].includes(e) && !(e === "ko" && effects.includes("break")),
     );
     return !reducedMotion && visible.length ? (
       <BattleEffects
@@ -289,6 +297,7 @@ export default function BattleView({
         token={token}
         duration={duration}
         progress={effectProgress}
+        emphasis={!!beat?.strike && beat.strike.index===beat.strike.total}
       />
     ) : null;
   };
@@ -299,7 +308,8 @@ export default function BattleView({
       s.enemies.find((u) => u.hp > 0) ??
       s.enemies[0];
   const waitingActor =
-    s.outcome === "active" && scene.checkpoint.phase === "main" && !busy && actor && actor.hp > 0 ? actor.id : null;
+    s.outcome === "active" && !busy && actor && actor.hp > 0 ? actor.id : null;
+  const focusedHero=busy?(focus?.reactionActorId??focus?.rootActorId??null):waitingActor;
   const infoActor = s.party.find(unit=>unit.id===(focus?.reactionActorId ?? focus?.rootActorId)) ?? actor ?? s.party[0];
   const infoEnemy = s.enemies.find(unit=>unit.id===infoEnemyId) ?? enemy;
   const selectedWeapon = (menu.branch==="pp"&&actor?.id==="warrior"&&["剑","枪","弓","扇","斧","杖"].includes(weapon))||actor?.weapons.includes(weapon)
@@ -321,7 +331,8 @@ export default function BattleView({
       : s.enemies.some((u) => u.id === target && u.hp > 0)
         ? target
         : enemy.id;
-  const bpLimit=actor?.statuses["凝滞"]?0:Math.min(3,actor?.bp??0);
+  const activeSkill=mode==="skill"?skillBook[selectedSkill]:undefined;
+  const bpLimit=actor?.statuses["凝滞"]||activeSkill?.effect==="investment"?0:Math.min(3,actor?.bp??0);
   const usedBP = mode === "item" ? 0 : adjustCommandBP(bp,0,bpLimit);
   const command: Command = {
     usePP: menu.branch==="pp"&&usePP,
@@ -374,19 +385,21 @@ export default function BattleView({
   }
   // A render callback, not a nested component: icon expansion survives layout changes.
   function unitReadout(unit: Unit) {
+    const intent=intentInfo[unit.intent];
+    const broken=isBroken(s,unit);
     const previewSkill = unit.id===waitingActor&&mode==="skill" ? skillBook[selectedSkill] : undefined;
     const readoutWeapon = unit.id===waitingActor&&mode==="attack" ? selectedWeapon
       : previewSkill ? previewSkill.weapon ?? (!previewSkill.magic&&!previewSkill.ally ? unit.weapons[0] : undefined)
       : undefined;
     if (s.enemies.includes(unit)) return (
         <article
-          className={`battle-status-unit enemy-summary ${highlightedId===unit.id ? "card-status-highlight" : ""} ${unit.hp === 0 ? "ko" : ""}`}
+          className={`battle-status-unit battle-pixel-glass enemy-summary ${highlightedId===unit.id ? "card-status-highlight" : ""} ${unit.hp === 0 ? "ko" : ""}`}
           data-summary-unit={unit.id} tabIndex={0}
           onMouseEnter={()=>setHighlightedId(unit.id)} onMouseLeave={()=>setHighlightedId(null)}
           onFocusCapture={()=>setHighlightedId(unit.id)} onBlurCapture={()=>setHighlightedId(null)}
         >
           <div className="status-portrait-column">
-            <StatusIcons unit={unit} round={s.round} collapsible expandedMode="popover" />
+            <StatusIcons unit={unit} round={s.round} tactical collapsible expandedMode="popover" />
           </div>
           <div className="status-readout">
             <div className="enemy-name">
@@ -395,18 +408,22 @@ export default function BattleView({
               </h2>
               <APGauge unit={unit} />
               <BattleStatReadout unit={unit} />
-              <button
+              {unit.hp>0&&<button
                 className={`intent ${liveEvents.some((e) => e.type === "IntentChange" && e.target === unit.id) ? "intent-updated" : ""}`}
+                data-intent-tone={broken?"paused":intent?.tone}
                 onClick={()=>{setInfoEnemyId(unit.id);setInfo("codex");}}
-                title={`${isBroken(s, unit) ? "恢复后的意图" : "LIVE INTENT"}：${unit.intent}`}
+                title={intent?.detail}
               >
+                <span>{broken?"恢复后":intent?.cue??"行动意图"}</span>
                 <b>{unit.intent}</b>
-              </button>
+              </button>}
             </div>
             <Gauge value={unit.hp} max={unit.maxHp} label="HP" />
             <div className="enemy-details">
               <strong
-                className={`shield ${isBroken(s, unit) ? "shattered" : ""}`}
+                className={`shield ${broken ? "shattered" : ""}`}
+                data-near-break={unit.hp>0&&!broken&&unit.shield===1||undefined}
+                title={broken?"已击破护盾":unit.shield===1?"护盾只剩 1 层":`护盾 ${unit.shield}`}
                 aria-label={
                   isBroken(s, unit)
                     ? "BREAK：护盾已击破"
@@ -433,6 +450,7 @@ export default function BattleView({
                   {isBroken(s, unit) ? "BREAK" : unit.shield}
                 </span>
               </strong>
+              {unit.hp>0&&!broken&&unit.shield===1&&<span className="shield-near-label">将破</span>}
               <div className="weaknesses">
                 {unit.weaknesses.map((w, i) => {
                   const known = s.discoveredWeaknesses.includes(w);
@@ -466,14 +484,14 @@ export default function BattleView({
     return (
           <article
             key={unit.id}
-            className={`battle-status-unit hero-summary ${highlightedId===unit.id ? "card-status-highlight" : ""} ${actor?.id === unit.id ? "acting" : ""} ${waitingActor === unit.id ? "waiting-command" : ""} ${unit.hp === 0 ? "ko" : ""} ${event?.target === unit.id && event.type === "Damage" ? "hit-flash" : ""}`}
+            className={`battle-status-unit battle-pixel-glass hero-summary ${highlightedId===unit.id ? "card-status-highlight" : ""} ${actor?.id === unit.id ? "acting" : ""} ${waitingActor === unit.id ? "waiting-command" : ""} ${unit.hp === 0 ? "ko" : ""} ${event?.target === unit.id && event.type === "Damage" ? "hit-flash" : ""}`}
             data-summary-unit={unit.id} tabIndex={0}
             onMouseEnter={()=>setHighlightedId(unit.id)} onMouseLeave={()=>setHighlightedId(null)}
             onFocusCapture={()=>setHighlightedId(unit.id)} onBlurCapture={()=>setHighlightedId(null)}
             aria-label={waitingActor === unit.id ? `${unit.name}等待指令` : undefined}
           >
             <div className="status-portrait-column">
-              <StatusIcons unit={unit} round={s.round} collapsible expandedMode="popover" />
+              <StatusIcons unit={unit} round={s.round} tactical collapsible expandedMode="popover" />
             </div>
             <div className="status-readout">
               <div className="hero-heading">
@@ -491,11 +509,7 @@ export default function BattleView({
               <Gauge label="SP" value={unit.sp} max={unit.maxSp} tone="sp" />
               <BattleStatReadout unit={unit} weapon={readoutWeapon} />
             </div>
-            {(unit.hp === 0 || (actor?.id === unit.id && busy)) && (
-              <span className="hero-condition">
-                {unit.hp === 0 ? "倒地" : "行动中"}
-              </span>
-            )}
+            {unit.hp>0&&actor?.id===unit.id&&busy&&<span className="hero-condition">行动中</span>}
           </article>
     );
   }
@@ -504,116 +518,161 @@ export default function BattleView({
       (e) => !["SkillStart", "IntentChange", "TargetChange"].includes(e.type),
     );
     const feedback = feedbackFor(events);
+    const critical=events.some(e=>e.type==="Critical");
+    const fell=events.some(e=>e.type==="KO"&&!(e.hpAfter!==undefined&&e.hpAfter>0));
     return events.length ? (
       <span
         key={token}
-        className={`battle-feedback feedback-${feedback.tone} ${events.some((e) => e.type === "Break") ? "feedback-break" : ""}`}
+        className={`battle-feedback feedback-${feedback.tone}${critical?" feedback-critical":""}${fell?" feedback-fall":""}`}
       >
         <strong>{feedback.headline}</strong>
         <span className="feedback-tags">
           {feedback.tags.map((t) => (
-            <small key={t}>{t}</small>
+            <small key={t} data-emphasis={t==="BREAK"?"break":t.includes("会心")?"critical":undefined}>{t}</small>
           ))}
         </span>
       </span>
     ) : null;
   }
   const ppNames:Record<string,string>={warrior:"通透世界",dancer:"完美交响",merchant:"干劲",scholar:"魔法收敛化",thief:"残影",cleric:"弱点启示",hunter:"连令",apothecary:"节约"};
-  const actorCommands = actor&&waitingActor ? <BattleCommandMenu
-    menu={menu} locked={commandsLocked} pp={s.current[0]?.commandChain?0:actor.latent/ppCapacity(actor)*100}
+  const selectedMedicine=medicines.find(m=>m.id===item);
+  const visibleMedicines=medicines.filter(m=>(s.inventory[m.id]??0)>0);
+  const weaponChoices=["剑","枪","弓","扇","斧","杖"];
+  const pickedTitle=mode==="attack"?`${selectedWeapon}攻击`:mode==="skill"?activeSkill?.name:selectedMedicine?.name;
+  const pickedMeta=command.usePP?"满槽 PP":
+    mode==="attack"?`${1+usedBP} 段`:
+    mode==="skill"&&actor?`${battleSkillCost(actor,selectedSkill,command.usePP)} SP`:
+    undefined;
+  const orderRequired=selectedSkill==="dancer-pp"&&mode==="skill";
+  const orderCount=Math.min(3+usedBP,s.next.length);
+  const selectedUnitNames=all.filter(unit=>command.targets?.includes(unit.id)).map(unit=>unit.name);
+  const stealableBuffs=activeSkill?.effect==="steal"
+    ? (["物攻提升","属攻提升","物防提升","属防提升","速度提升"] as BuffId[]).filter(id=>s.enemies.find(unit=>unit.id===command.target)?.buffs[id])
+    : undefined;
+  const targetLabel=orderRequired?undefined:multiple?selectedUnitNames.join("、")||"待选":
+    activeSkill?.self?"自身":activeSkill?.random?"随机":
+    activeSkill?.all?(activeSkill.ally||activeSkill.heal?"全体队友":"全体敌人"):
+    mode==="item"&&(medicineEffects[item]?.all||actor?.itemAllTurns)?"全体队友":
+    eligibleTargets.length?all.find(unit=>unit.id===command.target)?.name??"待选":undefined;
+  const warning=orderRequired&&error?.startsWith("请按顺序选择次轮")?undefined:
+    error==="请选择两名不同的存活队友。" ? `还需选 ${2-selectedUnitNames.length} 名队友` :
+    error==="请选择敌人已有的普通强化。"&&stealableBuffs?.length===0 ? "目标无可夺取的强化" :
+    error?.replace(/。$/,"");
+  const medicinePP=menu.branch==="pp"&&actor?.id==="apothecary";
+  const ppDescription=medicinePP?"本次使用药品不扣库存。":actor ? confirmedById[`${actor.id}-pp`]?.description : undefined;
+  const knownSkill=confirmedById[selectedSkill];
+  const pickedEffect=mode==="attack"?"命中弱点时，每段各削去一层护盾。":
+    mode==="item"?selectedMedicine&&`${selectedMedicine.description}${medicinePP?" 本次使用不扣库存。":""}`:
+    knownSkill?`${knownSkill.description} ${knownSkill.boost}`:
+    activeSkill?.ap?`${activeSkill.ap.type} AP +${activeSkill.ap.amounts[usedBP]}`:undefined;
+  let detailsPage:"skills"|"command"|undefined;
+  if(menu.chosen) detailsPage=pickedEffect?"command":mode==="skill"?"skills":undefined;
+  else if(menu.branch==="skill") detailsPage="skills";
+  else if((menu.branch==="pp"&&ppDescription)||(menu.branch==="item"&&visibleMedicines.length)) detailsPage="command";
+  const actorCommands = !opening&&actor&&waitingActor ? <BattleCommandMenu
+    hand menu={menu} locked={commandsLocked} pp={s.current[0]?.commandChain?0:actor.latent/ppCapacity(actor)*100}
     onEnter={openCommandBranch}
     onBack={()=>{if(ready)setMenuState(backCommandMenu(menu));}}
-    onAdjustBP={menu.chosen&&(menu.branch==="attack"||menu.branch==="skill"||menu.branch==="pp")&&mode!=="item"&&bpLimit>0
-      ?delta=>{if(ready)setBP(value=>adjustCommandBP(value,delta,bpLimit));}:undefined}
+    title={menu.chosen?pickedTitle:menu.branch==="pp"?ppNames[actor.id]:undefined}
+    meta={menu.chosen?pickedMeta:menu.branch==="pp"&&actor.id==="apothecary"?"免耗药品":undefined}
+    warning={warning} confirmDisabled={!!error}
+    onConfirm={()=>{if(ready&&!error){submitCommand(command);setBP(0);setUsePP(false);}}}
+    onHelp={()=>setInfo("controls")} onDetails={detailsPage?()=>setInfo(detailsPage!):undefined}
+    onCycleBP={menu.chosen&&(menu.branch==="attack"||menu.branch==="skill"||menu.branch==="pp")&&mode!=="item"&&bpLimit>0
+      ?()=>{if(ready)setBP(value=>cycleCommandBP(value,bpLimit));}:undefined}
     options={<>
       {menu.branch==="attack"&&actor.weapons.map(w=><button type="button" key={w}
+        data-hand-icon={weaknessIconFiles[w]}
         onClick={()=>chooseCommand(()=>setWeapon(w))}>{w}攻击</button>)}
       {menu.branch==="skill"&&<>
-        <button type="button" className="command-help" onClick={()=>setInfo("skills")}>技能说明</button>
-        {availableBattleSkills(actor).map(id=><button type="button" key={id} disabled={!skillBook[id]}
-          onClick={()=>chooseCommand(()=>setSkill(id))}>
-          <span>{skillBook[id]?.name??jobSkills.find(value=>value.id===id)?.name??id}</span>
-          <small>{skillBook[id]?`${battleSkillCost(actor,id)} SP`:"待接入"}</small>
-        </button>)}
-        {!availableBattleSkills(actor).length&&<p>尚未学习可用技能。</p>}
+        {availableBattleSkills(actor).map(id=>{
+          const skill=skillBook[id];
+          const definition=confirmedById[id];
+          const [job,slot]=id.split("-");
+          const ultimate=slot==="8";
+          const sequence=definition?.attribute.split("→").map(attribute=>weaknessIconFiles[attribute]).filter(Boolean);
+          const icon=sequence?.length&&sequence.length>1?sequence.join(" "):
+            weaknessIconFiles[skill?.weapon??skill?.element??""]??(
+              id==="warrior-7"?"wind":id==="warrior-4"||id==="warrior-5"?"shield":skill?.heal?"heal":"boost");
+          return <button type="button" key={id} disabled={!skill}
+            data-hand-icon={icon}
+            data-hand-group={definition?.kind==="ex"||slot?.startsWith("ex")?"EX":job===actor.id?"主职业":"副职业"}
+            data-hand-tone={ultimate?"ultimate":undefined} title={definition?.description}
+            onClick={()=>chooseCommand(()=>setSkill(id))}>
+            <span>{skill?.name??jobSkills.find(value=>value.id===id)?.name??id}</span>
+            <small>{skill?`${battleSkillCost(actor,id)} SP${skill.requireBP?` · ${skill.requireBP} BP`:""}`:"待接入"}</small>
+          </button>;
+        })}
+        {!availableBattleSkills(actor).length&&<p>暂无可用技能</p>}
       </>}
       {(menu.branch==="item"||(menu.branch==="pp"&&actor.id==="apothecary"))&&<>
-        {menu.branch==="pp"&&<p>节约：消耗100 PP，本次使用药品不消耗库存。</p>}
-        {medicines.filter(m=>(s.inventory[m.id]??0)>0).map(m=><button type="button" key={m.id}
+        {visibleMedicines.map(m=><button type="button" key={m.id}
+          data-hand-item={m.id==="restore"?"hp":m.id}
           disabled={!!itemUnavailable(m.id)} title={itemUnavailable(m.id)??m.description} onClick={()=>chooseCommand(()=>setItem(m.id))}>
           <span>{m.name}</span><small>×{s.inventory[m.id]??0}</small>
         </button>)}
-        {!medicines.some(m=>(s.inventory[m.id]??0)>0)&&<p>背包没有可用药品。</p>}
+        {!visibleMedicines.length&&<p>背包为空</p>}
       </>}
       {menu.branch==="pp"&&actor.id==="warrior"&&<>
-        <p>通透世界：选择武器，再选择攻击技能。本次SP0，BP正常支付。</p>
-        {(["剑","枪","弓","扇","斧","杖"]).map(w=><button type="button" key={w} aria-pressed={selectedWeapon===w} onClick={()=>setWeapon(w)}>转为{w}{selectedWeapon===w?" ✓":""}</button>)}
-        {availableBattleSkills(actor).filter(isDirectBattleSkill).map(id=><button type="button" key={id} onClick={()=>chooseCommand(()=>{setMode("skill");setSkill(id);})}>{skillBook[id].name} · 0 SP</button>)}
+        <label className="command-weapon-select">武器
+          <select aria-label="绝技武器" value={selectedWeapon} onChange={event=>setWeapon(event.target.value)}>
+            {weaponChoices.map(w=><option key={w}>{w}</option>)}
+          </select>
+        </label>
+        {availableBattleSkills(actor).filter(isDirectBattleSkill).map(id=><button type="button" key={id}
+          onClick={()=>chooseCommand(()=>{setMode("skill");setSkill(id);})}><span>{skillBook[id].name}</span><small>0 SP</small></button>)}
       </>}
       {menu.branch==="pp"&&["dancer","cleric","hunter"].includes(actor.id)&&<>
-        <p>{confirmedById[`${actor.id}-pp`].description}</p>
-        <button type="button" onClick={()=>chooseCommand(()=>{setMode("skill");setSkill(`${actor.id}-pp`);})}>{ppNames[actor.id]}</button>
+        <button type="button" onClick={()=>chooseCommand(()=>{setMode("skill");setSkill(`${actor.id}-pp`);})}>
+          {actor.id==="dancer"?"编排次轮":actor.id==="cleric"?"选择队友":"追加行动"}
+        </button>
       </>}
       {menu.branch==="pp"&&!["warrior","dancer","cleric","hunter","apothecary"].includes(actor.id)&&<>
-        <button type="button" disabled>{ppNames[actor.id]??"专属指令"} · 待接入</button>
-        <p>该职业PP指令尚未接入战斗引擎；不会扣除PP，也不以奥义或EX替代。</p>
+        <p>此绝技待接入</p>
       </>}
       {menu.branch==="defend"&&<>
-        <p>防御至下次本人行动开始，承伤减半，并按既有规则进入下一轮前置组。</p>
+        <p>承伤减半至下次行动。<br/>次轮提前行动。</p>
         <button type="button" onClick={()=>submitCommand({type:"defend"})}>确认防御</button>
       </>}
       {menu.branch==="retreat"&&<>
-        <p>{s.sandbox?"退出沙盒重战，不消耗正式库存。":"撤退视为失败；下次非沙盒挑战扣20体力并自动恢复八人。"}</p>
-        <button type="button" className="danger-text" onClick={()=>submitCommand({type:"retreat"})}>确认撤退</button>
+        <p>{s.sandbox?"结束本场沙盒重战。":"撤退按失败结算，下次挑战消耗 20 体力。"}</p>
+        <button type="button" className="command-retreat" onClick={()=>submitCommand({type:"retreat"})}>确认撤退</button>
       </>}
     </>}
-    details={<>
-      <p className="command-picked">{mode==="attack"?`${selectedWeapon}攻击`:mode==="skill"?skillBook[selectedSkill]?.name:
-        `${menu.branch==="pp"?"节约 · ":""}${medicines.find(m=>m.id===item)?.name??item}`}</p>
-      <div className="actor-command-controls">
-        {multiple&&<p>已选：{command.targets?.map(id=>all.find(u=>u.id===id)?.name).join("、")||"尚未选择"}（点击卡片，可再次点击取消）</p>}
-        {selectedSkill==="dancer-pp"&&mode==="skill"&&<div className="command-special-controls" role="group" aria-label="次轮顺序选择">
-          <p>按顺序选择{Math.min(3+usedBP,s.next.length)}个节点：{command.order?.map(id=>all.find(u=>u.id===s.next.find(n=>n.id===id)?.unitId)?.name).join(" → ")||"未选择"}</p>
-          {s.next.map(node=><button type="button" key={node.id} disabled={command.order?.includes(node.id)||command.order!.length>=Math.min(3+usedBP,s.next.length)} onClick={()=>setOrderedNodes(ids=>[...ids,node.id])}>{all.find(u=>u.id===node.unitId)?.name} · {node.kind==="normal"?"普通节点":"额外节点"}</button>)}
-          <button type="button" disabled={!orderedNodes.length} onClick={()=>setOrderedNodes(ids=>ids.slice(0,-1))}>撤销最后一项</button>
-        </div>}
-        {eligibleTargets.length>0&&<p className="command-card-target" aria-live="polite">
-          {command.target?`${selectedCardTarget(eligibleTargets,target)?"目标":"默认目标"}：${all.find(unit=>unit.id===command.target)?.name}（点击其他合法卡片可切换）`:"点击合法目标的卡片选择目标"}
-        </p>}
-        {mode==="skill"&&skillBook[selectedSkill]?.effect==="steal"&&<label>夺取强化
-          <select aria-label="夺取强化" value={selectedBuff} onChange={event=>setSelectedBuff(event.target.value as BuffId)}>
-            {(["物攻提升","属攻提升","物防提升","属防提升","速度提升"] as BuffId[]).map(id=>
-              <option key={id} value={id} disabled={!s.enemies.find(unit=>unit.id===command.target)?.buffs[id]}>{id}</option>)}
-          </select>
-        </label>}
-        {mode!=="item"&&<div className="command-bp-field" role="group" aria-label="BP增幅"
-          title={actor.statuses["凝滞"]?"凝滞：不能投入BP":`本次最多投入${bpLimit} BP`}>
-          <span>BP增幅</span>
+    context={<>
+        {targetLabel&&<p className="command-value-row" aria-live="polite"><span>目标</span><b>{targetLabel}</b></p>}
+        {command.usePP&&actor.id==="warrior"&&<p className="command-value-row"><span>武器</span><b>{selectedWeapon}</b></p>}
+        {mode!=="item"&&bpLimit>0&&<div className="command-bp-field command-value-row" role="group" aria-label="BP增幅">
+          <span>BP</span>
           <div className="command-bp-stepper">
             <button type="button" aria-label="减少BP增幅" disabled={commandsLocked||usedBP<=0}
               onClick={()=>{if(ready)setBP(value=>adjustCommandBP(value,-1,bpLimit));}}>−</button>
-            <output aria-label="当前BP增幅" aria-live="polite">{usedBP} BP</output>
+            <output aria-label="当前BP增幅" aria-live="polite">{usedBP}</output>
             <button type="button" aria-label="增加BP增幅" disabled={commandsLocked||usedBP>=bpLimit}
               onClick={()=>{if(ready)setBP(value=>adjustCommandBP(value,1,bpLimit));}}>＋</button>
           </div>
         </div>}
-        <button type="button" className="primary" disabled={commandsLocked||!!error} onClick={()=>{
-          if(ready&&!error){submitCommand(command);setBP(0);setUsePP(false);}
-        }}>确认行动</button>
-      </div>
-      <p className="command-hint">{error??(mode==="attack"?`普通攻击 ${1+usedBP} 段；命中弱点逐Hit削盾。`:
-        mode==="item"?medicines.find(m=>m.id===item)?.description:
-        confirmedById[selectedSkill]?`${confirmedById[selectedSkill].description} ${confirmedById[selectedSkill].boost}`:
-        skillBook[selectedSkill]?.ap?`${skillBook[selectedSkill].ap!.type} AP +${skillBook[selectedSkill].ap!.amounts[usedBP]}`:
-        skillBook[selectedSkill]?.self?"作用于自己。":skillBook[selectedSkill]?.all?"作用于全体合法目标。":
-        skillBook[selectedSkill]?.random?"按技能规则随机选择目标。":"点击战场中的合法目标卡片选择目标。")}</p>
+        {orderRequired&&<p className="command-value-row" aria-live="polite"><span>次轮顺序</span><b>{command.order?.length??0} / {orderCount}</b></p>}
+        {!!stealableBuffs?.length&&<label className="command-weapon-select">夺取强化
+          <select aria-label="夺取强化" value={stealableBuffs.includes(selectedBuff)?selectedBuff:""} onChange={event=>setSelectedBuff(event.target.value as BuffId)}>
+            {!stealableBuffs.includes(selectedBuff)&&<option value="" disabled>待选</option>}
+            {stealableBuffs.map(id=><option key={id} value={id}>{id}</option>)}
+          </select>
+        </label>}
     </>}
+    details={orderRequired ? <div className="command-special-controls" role="group" aria-label="次轮顺序选择">
+          {s.next.map(node=><button type="button" key={node.id} data-ordered={command.order?.includes(node.id)||undefined}
+            disabled={command.order?.includes(node.id)||command.order!.length>=orderCount}
+            onClick={()=>setOrderedNodes(ids=>[...ids,node.id])}><span>{all.find(u=>u.id===node.unitId)?.name}</span>
+            <small>{command.order?.includes(node.id)?`#${command.order.indexOf(node.id)+1}`:node.kind!=="normal"?"额外":""}</small></button>)}
+          <button type="button" disabled={!orderedNodes.length} onClick={()=>setOrderedNodes(ids=>ids.slice(0,-1))}>撤销最后一项</button>
+        </div>:undefined}
   /> : null;
   const enemyActor=s.outcome==="active"&&!actor?s.enemies.find(unit=>unit.id===s.current[0]?.unitId&&unit.hp>0):undefined;
-  const enemyCommands=enemyActor?<EnemyCommandMenu intent={enemyActor.intent} locked={commandsLocked}
+  const enemyCommands=!opening&&enemyActor&&!busy?<EnemyCommandMenu intent={enemyActor.intent} cue={intentInfo[enemyActor.intent]?.cue} locked={commandsLocked}
     onExecute={()=>{if(ready)onEnemy();}}/>:null;
   return (
-    <BattleScene appearance={appearance} checkpoint={scene.checkpoint} state={s}
+    <BattleScene appearance={appearance} checkpoint={scene.checkpoint}
       error={scene.error} onRetry={scene.retry} duration={duration}
       header={
       <div className="battle-heading">
@@ -645,26 +704,36 @@ export default function BattleView({
       </div>
       }
       closing={
-        s.outcome!=="active" && resultVisible ? <div className={`battle-closing outcome-${s.outcome}`}>
-          <BattleEntryCurtains />
+        s.outcome!=="active" && resultVisible ? <div key={closingReplay} className={`battle-closing outcome-${s.outcome}`}>
           <div className="battle-closing-result">
-          <small>闭幕</small>
-          <strong>{s.outcome==="victory"?"胜利":s.outcome==="defeat"?"败北":"撤退"}</strong>
-          <p>{s.outcome==="victory"?"前路已开，灯火仍在。":"重整行装，再次出发。"}</p>
-          <button className="primary" disabled={!finishReady} onClick={()=>{if(finishReady)onFinish();}}>
-            {s.finale?.stage===1&&s.outcome==="victory"?"进入第二场 →":"查看战斗结算 →"}
-          </button>
-          {!settlementReady&&(resultSaveError?<div role="alert">
-            <span>{resultSaveError}</span>
-            <button type="button" disabled={!resultVisible} onClick={()=>{if(resultVisible)onRetryResultSave?.();}}>重试保存</button>
-          </div>:<span role="status">正在保存战斗结束时间…</span>)}
+            <small>闭幕</small>
+            <strong>{s.outcome==="victory"?"胜利":s.outcome==="defeat"?"败北":"撤退"}</strong>
+            <p>{s.outcome==="victory"?"前路已开，灯火仍在。":s.outcome==="retreat"?"队伍已撤离，回到灯火旁。":"重整行装，再次出发。"}</p>
+            <div className="battle-closing-actions" onAnimationEnd={event=>{
+              if(event.target!==event.currentTarget||!restoreReplayFocus.current)return;
+              restoreReplayFocus.current=false;
+              if(document.activeElement===document.body)replayButton.current?.focus({preventScroll:true});
+            }}>
+              <button type="button" className="primary" disabled={!finishReady} onClick={()=>{if(finishReady)onFinish();}}>
+                {s.finale?.stage===1&&s.outcome==="victory"?"进入第二场 →":"查看战斗结算 →"}
+              </button>
+              <button type="button" className="battle-closing-replay" ref={replayButton} onClick={event=>{
+                restoreReplayFocus.current=event.detail===0;
+                // Remount only the closing overlay so its CSS animations restart.
+                setClosingReplay(value=>value+1);
+              }}>重播闭幕</button>
+            </div>
+            {!settlementReady&&(resultSaveError?<div role="alert">
+              <span>{resultSaveError}</span>
+              <button type="button" disabled={!resultVisible} onClick={()=>{if(resultVisible)onRetryResultSave?.();}}>重试保存</button>
+            </div>:<span role="status">正在保存战斗结束时间…</span>)}
           </div>
         </div> : null
       }
       battleLog={<BattleLog state={s}/>}>
-      <div className="timelines" aria-label="双轮行动顺序">
+      <div className="timelines battle-pixel-glass" aria-label="双轮行动顺序">
         {[s.current, s.next].map((nodes, i) => (
-          <div className="timeline" key={i}>
+          <div className="timeline" key={i} data-round-track={i?"next":"current"}>
             <span className="timeline-title">
               {i ? "次轮" : "本轮"}
               <b>{s.round + i}</b>
@@ -672,14 +741,19 @@ export default function BattleView({
             <TimelinePages round={s.round} label={i?"次轮":"本轮"}>
               {nodes.map((n, j) => {
                 const u = all.find((u) => u.id === n.unitId)!;
+                const hostile=s.enemies.includes(u);
+                const danger=!i&&hostile&&intentInfo[u.intent]?.tone==="danger";
+                const special=n.kind==="extra"?"，额外行动":n.kind==="end"?"，轮末行动":"";
+                const label=`${u.name}${!i&&!j?"，当前行动":""}${special}${danger?`，危险意图：${u.intent}`:""}`;
                 return (
                   <span
                     key={n.id}
-                    className={`turn ${s.enemies.includes(u) ? "enemy-turn" : ""} ${!i && !j ? "current-turn" : ""}`}
+                    className={`turn ${hostile ? "enemy-turn" : ""} ${!i && !j ? "current-turn" : ""}`}
                     role="img"
-                    aria-label={`${u.name}${!i && !j ? "，当前行动" : ""}`}
+                    data-action-kind={n.commandChain?"chain":n.kind}
+                    aria-label={label}
                     aria-current={!i && !j ? "step" : undefined}
-                    title={u.name}
+                    title={label}
                   >
                     <img
                       src={portraitSource(u.id,appearance)}
@@ -687,6 +761,8 @@ export default function BattleView({
                       width={48}
                       height={48}
                     />
+                    {n.kind!=="normal"&&<small aria-hidden="true">{n.kind==="end"?"末":"+"}</small>}
+                    {danger&&<span className="turn-danger" aria-hidden="true">!</span>}
                   </span>
                 );
               })}
@@ -696,13 +772,17 @@ export default function BattleView({
         ))}
       </div>
       <BattleCardField party={s.party} enemies={s.enemies} appearance={appearance}
+        retreatPlayback={s.outcome==="retreat"&&resultVisible?closingReplay:undefined}
         enemyCommandId={enemyActor?.id} enemyCommands={enemyCommands}
-        focusId={busy ? (focus?.reactionActorId ?? focus?.rootActorId ?? null) : waitingActor}
+        focusId={focusedHero}
         waitingId={waitingActor} selectedTarget={command.target} legalTargets={eligibleTargets}
         inputReady={ready} highlightedId={highlightedId} onHighlight={setHighlightedId} feedbackToken={token}
         onSelect={selectTargetCard} onMoving={setLayoutMoving} gateRef={layoutGateRef}
         hitIds={liveEvents.filter(value=>value.type==="Damage").map(value=>value.target)}
         evadeIds={liveEvents.filter(value=>value.type==="Evade").map(value=>value.target)}
+        fallIds={liveEvents.filter(value=>value.type==="KO"&&(value.hpAfter??0)<=0).map(value=>value.target)}
+        reviveIds={liveEvents.filter(value=>(value.type==="KO"&&(value.hpAfter??0)>0)||
+          (value.type==="Heal"&&value.text.includes("复活"))).map(value=>value.target)}
         actingId={actionStart?.source ?? actionStart?.target}
         supportAction={!!actionStart && (!!actionStart.supportAction || actionStart.actionKind === "item" || actionStart.actionKind === "defend")}
         status={unitReadout}
@@ -710,21 +790,48 @@ export default function BattleView({
         feedback={unit=><>{actionIcon(unit)}{fx(unit)}{unitFeedback(unit)}</>}>
         {beat?.actionName && <div className="battle-action-name" aria-live="polite">
           <small>{all.find(unit=>unit.id===beat.source)?.name ?? ""}</small><b>{beat.actionName}</b>
-          {liveEvents.filter(value=>value.type==="TargetChange").map((value,index)=><em key={index}>{value.text}</em>)}
+          {beat.strike && <span className="battle-action-strike" data-last-hit={beat.strike.index===beat.strike.total}>第 {beat.strike.index} / {beat.strike.total} 击</span>}
+          {liveEvents.filter(value=>value.type==="TargetChange"||value.type==="IntentChange").map((value,index)=>
+            <em key={`${token}:${index}`} className={value.type==="IntentChange"?"battle-intent-cue":"battle-redirect-cue"}>
+              {value.type==="IntentChange"?`意图 · ${value.text}`:value.text}
+            </em>)}
         </div>}
       </BattleCardField>
-      {info && <BattleInfoDialog title={info==="skills"?"技能说明":"首领图鉴"} onClose={()=>{setInfo(null);setInfoEnemyId(null);}}>
-        {info==="skills" ? (infoActor ? availableBattleSkills(infoActor) : []).map(id=><div className="codex-entry" key={id}>
-          <h3>{skillBook[id]?.name ?? jobSkills.find(value=>value.id===id)?.name ?? id}</h3>
-          <p>{skillBook[id] ? `消耗 ${skillBook[id].sp} SP` : "战斗效果待接入"}</p>
-          <p>{skillBook[id]?.ap ? `${skillBook[id].ap!.type} AP输入：${skillBook[id].ap!.amounts.join(" / ")}（0～3 BP）。` : skillBook[id]?.all ? "作用于全体合法目标。" : skillBook[id]?.self ? "作用于自己。" : skillBook[id]?.random ? "按既有规则选择随机目标。" : "作用于一个合法目标。"}</p>
-          {skillBook[id]?.ks && <p>伤害／效果系数：{skillBook[id].ks.join(" / ")}（0～3 BP）；最终按现有战斗规则计算。</p>}
-        </div>) : <>
-          <h3>{infoEnemy.name}</h3><p>当前意图：{infoEnemy.intent}。{isBroken(s,infoEnemy)?"恢复后执行此意图。":""}</p>
-          <p>已发现弱点：{infoEnemy.weaknesses.map(value=>s.discoveredWeaknesses.includes(value)?value:"?").join(" / ")}</p>
-          {Object.entries(intentInfo).map(([name,data])=><div className="codex-entry" key={name}><h3>{name}</h3><p>{data.detail}</p></div>)}
-          <p>这些是当前Demo已接入的机制资料；其他副本的独立AI仍沿用现有原型。</p>
-        </>}
+      {info && <BattleInfoDialog title={info==="skills"?"技能说明":info==="controls"?"操作说明":info==="command"?"指令效果":"敌方意图"}
+        commandDetail={info==="skills"||info==="command"&&!menu.chosen&&visibleMedicines.length>0&&(menu.branch==="item"||medicinePP)?"catalog":"brief"}
+        onClose={()=>{setInfo(null);setInfoEnemyId(null);}}>
+        {info==="skills" ? (infoActor ? availableBattleSkills(infoActor) : []).map(id=>{
+          const rule=confirmedById[id],skill=skillBook[id];
+          return <div className="codex-entry" key={id}>
+            <div className="command-detail-entry-heading">
+              <h3>{skill?.name ?? jobSkills.find(value=>value.id===id)?.name ?? id}</h3>
+              <span>{skill&&infoActor?`${battleSkillCost(infoActor,id)} SP`:"待接入"}</span>
+            </div>
+            {rule?<p>{rule.description} {rule.boost}</p>:skill?.ap?
+              <p>{skill.ap.type} AP +{skill.ap.amounts.join(" / ")}（0～3 BP）。</p>:skill?.ks&&
+              <p>效果系数 {skill.ks.join(" / ")}（0～3 BP）。</p>}
+          </div>;
+        }) : info==="controls"?<dl className="command-help-keys">
+          <dt>左右选牌</dt><dd>A / D</dd>
+          <dt>上一页／下一页</dt><dd>W / S</dd>
+          <dt>循环增幅</dt><dd>F，按可用档位循环</dd>
+          <dt>返回</dt><dd>Q</dd>
+          <dt>确认</dt><dd>E</dd>
+          <dt>选目标</dt><dd>点击单位卡片，多选时再次点击可取消</dd>
+        </dl>:info==="command" ? menu.chosen ? <div className="codex-entry">
+          <h3>{pickedTitle}</h3><p>{pickedEffect}</p>
+        </div> : <>
+          {menu.branch==="pp"&&<div className="codex-entry"><h3>{actor&&ppNames[actor.id]}</h3><p>{ppDescription}</p></div>}
+          {(menu.branch==="item"||medicinePP)&&visibleMedicines.map(m=><div className="codex-entry" key={m.id}>
+            <h3>{m.name}</h3><p>{m.description}</p>
+          </div>)}
+        </> : <div className="enemy-intent-inspect">
+          <p>{infoEnemy.name}</p>
+          <div className="command-detail-entry-heading"><h3>{infoEnemy.intent}</h3><span>{intentInfo[infoEnemy.intent]?.cue}</span></div>
+          <p>{intentInfo[infoEnemy.intent]?.detail??"该招式暂无详细说明。"}</p>
+          {isBroken(s,infoEnemy)&&<p>护盾已破，恢复后才行动。</p>}
+          <p className="intent-weakness-note">已发现弱点　{infoEnemy.weaknesses.map(value=>s.discoveredWeaknesses.includes(value)?value:"?").join(" / ")||"暂无"}</p>
+        </div>}
       </BattleInfoDialog>}
     </BattleScene>
   );

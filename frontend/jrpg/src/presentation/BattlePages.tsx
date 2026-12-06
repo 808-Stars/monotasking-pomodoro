@@ -8,14 +8,15 @@ export function battlePageItems(children:ReactNode):ReactNode[] {
     ?battlePageItems(child.props.children):[child]);
 }
 
-export interface BattlePagesHandle { reveal:(element:HTMLElement)=>void }
+export interface BattlePagesHandle { move:(delta:-1|1)=>void }
 
 /** Measures whole entries in layout coordinates (also works inside the scaled battle canvas).
  * Inactive pages use hidden, so their controls cannot receive Tab or pointer focus. */
 export const BattlePages=forwardRef<BattlePagesHandle,{
-  children:ReactNode;label:string;limit?:number;resetKey?:string;disabled?:boolean;
+  children:ReactNode;label:string;limit?:number;resetKey?:string;disabled?:boolean;compactControls?:boolean;
+  pageKeys?:boolean;
   splitOversized?:(item:ReactNode,element:HTMLElement,capacity:number)=>ReactNode[]|null;
-}>(function BattlePages({children,label,limit=Infinity,resetKey="",disabled=false,splitOversized},ref) {
+}>(function BattlePages({children,label,limit=Infinity,resetKey="",disabled=false,compactControls=false,pageKeys=true,splitOversized},ref) {
   const root=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null);
   const [page,setPage]=useState(0);
   const [layout,setLayout]=useState({pages:[{start:0,end:1}],scales:[] as number[]});
@@ -24,13 +25,6 @@ export const BattlePages=forwardRef<BattlePagesHandle,{
   const items=split&&split.source===children?split.items:battlePageItems(children);
   const current=boundedBattlePage(page,layout.pages.length);
   const range=layout.pages[current];
-  useImperativeHandle(ref,()=>({reveal(element) {
-    const item=element.closest<HTMLElement>('[data-battle-page-item]');
-    if(!item)return;
-    pendingFocus.current=element;
-    setPage(battlePageForItem(layout.pages,Number(item.dataset.battlePageItem)));
-    if(!item.hidden){element.focus({preventScroll:true});pendingFocus.current=null;}
-  }}),[layout.pages]);
   useLayoutEffect(()=>{setPage(0);},[resetKey]);
   useLayoutEffect(()=>{
     const view=viewport.current;
@@ -72,17 +66,21 @@ export const BattlePages=forwardRef<BattlePagesHandle,{
     if(focus&&!focus.closest('[hidden]')){focus.focus({preventScroll:true});pendingFocus.current=null;}
     else if(root.current?.contains(document.activeElement)&&document.activeElement?.closest('[hidden]'))root.current.focus({preventScroll:true});
   },[current,layout]);
-  const move=(delta:number)=>{
+  const move=(delta:-1|1)=>{
     const next=boundedBattlePage(current+delta,layout.pages.length);
-    if(next===current)return;
-    const item=viewport.current?.children[layout.pages[next].start];
-    pendingFocus.current=item?.querySelector<HTMLElement>('button:not(:disabled),[tabindex="0"],a[href],select:not(:disabled)')??root.current;
+    if(disabled||next===current)return;
+    const {start,end}=layout.pages[next];
+    const entries=Array.from(viewport.current?.children??[]).slice(start,end);
+    pendingFocus.current=entries.map(entry=>entry.querySelector<HTMLElement>(
+      'button:not(:disabled),[tabindex="0"],a[href],select:not(:disabled)',
+    )).find(Boolean)??root.current;
     setPage(next);
   };
+  useImperativeHandle(ref,()=>({move}));
   return <div ref={root} className="battle-pages" data-battle-pagination={label} tabIndex={0} role="region" aria-label={label}
     onKeyDown={event=>{
       if(event.defaultPrevented||event.nativeEvent.isComposing||event.altKey||event.ctrlKey||event.metaKey||isEditingTarget(event.target))return;
-      if(event.key!=="PageUp"&&event.key!=="PageDown")return;
+      if(!pageKeys||(event.key!=="PageUp"&&event.key!=="PageDown"))return;
       // A nested pager owns its own keys.
       if((event.target as Element).closest('[data-battle-pagination]')!==event.currentTarget)return;
       event.preventDefault();event.stopPropagation();if(!disabled)move(event.key==="PageUp"?-1:1);
@@ -94,11 +92,11 @@ export const BattlePages=forwardRef<BattlePagesHandle,{
         <div className="battle-page-entry" style={layout.scales[index]<1?{transform:`scale(${layout.scales[index]})`}:undefined}>{item}</div>
       </div>)}
     </div>
-    <div className="battle-page-controls" role="group" aria-label={`${label}翻页`}>
-      <button type="button" disabled={disabled||current===0} onClick={()=>move(-1)} aria-label={`${label}上一页`}>上一页</button>
+    {(!compactControls||layout.pages.length>1)&&<div className="battle-page-controls" role="group" aria-label={`${label}翻页`}>
+      <button type="button" disabled={disabled||current===0} onClick={()=>move(-1)} aria-label={`${label}上一页`} aria-keyshortcuts={!pageKeys?"A":undefined}>{!pageKeys?<><kbd>A</kbd> ‹</>:compactControls?"‹":"上一页"}</button>
       <span role="status" aria-live="polite">{current+1} / {layout.pages.length}</span>
-      <button type="button" disabled={disabled||current===layout.pages.length-1} onClick={()=>move(1)} aria-label={`${label}下一页`}>下一页</button>
-      <small>PgUp / PgDn</small>
-    </div>
+      <button type="button" disabled={disabled||current===layout.pages.length-1} onClick={()=>move(1)} aria-label={`${label}下一页`} aria-keyshortcuts={!pageKeys?"D":undefined}>{!pageKeys?<>› <kbd>D</kbd></>:compactControls?"›":"下一页"}</button>
+      {!compactControls&&<small>PgUp / PgDn</small>}
+    </div>}
   </div>;
 });

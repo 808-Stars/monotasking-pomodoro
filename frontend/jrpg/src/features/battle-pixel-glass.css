@@ -1,0 +1,33 @@
+.battle.battle-card-scene .battle-pixel-glass {
+  --glass-highlight:rgb(235 216 171 / 44%);
+  --glass-edge:rgb(198 171 112 / 28%);
+  isolation:isolate;
+  background:linear-gradient(180deg,
+    var(--glass-top, rgb(35 52 51 / 23%)),
+    var(--glass-bottom, rgb(16 26 27 / 43%)));
+  text-shadow:0 1px 2px #1d180f,0 0 3px rgb(18 14 9 / 72%);
+}
+.battle-card-scene .battle-pixel-glass::before,
+.battle-card-scene .battle-pixel-glass::after {
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+}
+/* Readouts use a thin pane with two opposite catches of light. */
+.battle-card-scene .battle-status-unit.battle-pixel-glass::before {
+  inset:0;
+  background:
+    linear-gradient(var(--glass-highlight),var(--glass-highlight)) 4px 0 / calc(100% - 39px) 2px no-repeat,
+    linear-gradient(var(--glass-highlight),var(--glass-highlight)) 0 4px / 2px 20px no-repeat,
+    linear-gradient(var(--glass-highlight),var(--glass-highlight)) 2px 2px / 2px 2px no-repeat,
+    linear-gradient(var(--glass-edge),var(--glass-edge)) right 4px bottom 0 / calc(100% - 30px) 2px no-repeat,
+    linear-gradient(var(--glass-edge),var(--glass-edge)) right 0 bottom 4px / 2px 20px no-repeat,
+    linear-gradient(var(--glass-edge),var(--glass-edge)) right 2px bottom 2px / 2px 2px no-repeat;
+}
+.battle-card-scene .battle-status-unit.battle-pixel-glass::after {
+  --pane-reflection:rgb(240 221 176 / 36%);
+  right:14px;bottom:8px;width:26px;height:18px;
+  background:
+    linear-gradient(var(--pane-reflection),var(--pane-reflection)) 0 14px / 5px 4px no-repeat,
+    linear-gradient(var(--pane-reflection),var(--pane-reflection)) 5px 10px / 5px 4px no-repeat,
+    linear-gradient(var(--pane-reflection),var(--pane-reflection)) 10px 6px / 5px 4px no-repeat,
+    linear-gradient(var(--pane-reflection),var(--pane-reflection)) right top / 6px 4px no-repeat;
+}

@@ -9,17 +9,22 @@ import { createFrameBatch } from "./frameBatch.ts";
 import "./status-icons.css";
 import { BattlePages } from "./BattlePages.tsx";
 
-export function StatusIcons({unit,round,placement="readout",collapsible=false,expandedMode="inline"}:{
+export function StatusIcons({unit,round,placement="readout",collapsible=false,expandedMode="inline",tactical=false,maxVisible=Infinity}:{
   unit:Unit;
   round:number;
   placement?:"field"|"readout";
   collapsible?:boolean;
   expandedMode?:"inline"|"popover";
+  tactical?:boolean;
+  maxVisible?:number;
 }) {
   const canvas=useContext(BattleCanvasContext);
   const canCollapse=collapsible||placement==="field";
   const usePopover=expandedMode==="popover"||placement==="field";
+  const iconPriority=(key:string)=>key==="爆破"&&unit.statuses.爆破?.turns===1?2:
+    ["凝滞","沉默","悬浮","混乱"].includes(key)?1:0;
   const icons=unitStatusIcons(unit,round);
+  if(tactical)icons.sort((first,second)=>Number(iconPriority(second.key)===2)-Number(iconPriority(first.key)===2));
   const listRef=useRef<HTMLDivElement>(null);
   const listId=useId();
   const popoverRef=useRef<HTMLDivElement>(null);
@@ -44,8 +49,9 @@ export function StatusIcons({unit,round,placement="readout",collapsible=false,ex
     observer.observe(list);
     return ()=>observer.disconnect();
   },[canCollapse,icons.length]);
-  const overflow=canCollapse&&icons.length>rowCount;
-  const hiddenCount=Math.max(0,icons.length-rowCount);
+  const visibleCount=Math.min(rowCount,maxVisible);
+  const overflow=canCollapse&&icons.length>visibleCount;
+  const hiddenCount=Math.max(0,icons.length-visibleCount);
   const popup=overflow&&expanded&&usePopover;
   useLayoutEffect(()=>{
     if(!popup)return;
@@ -95,26 +101,30 @@ export function StatusIcons({unit,round,placement="readout",collapsible=false,ex
       if(event.type==="click") {setExpanded(false);toggleRef.current?.focus({preventScroll:true});}
     };
     const key=(event:KeyboardEvent)=>{
-      if(event.key==="Backspace"&&!isEditingTarget(event.target)){event.preventDefault();event.stopImmediatePropagation();if(!event.repeat){setExpanded(false);toggleRef.current?.focus({preventScroll:true});}}
+      if((event.key==="Backspace"||tactical&&event.key.toLowerCase()==="q")&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.isComposing&&!isEditingTarget(event.target)){
+        event.preventDefault();event.stopImmediatePropagation();
+        if(!event.repeat){setExpanded(false);toggleRef.current?.focus({preventScroll:true});}
+      }
     };
     document.addEventListener("pointerdown",outside,true);document.addEventListener("click",outside,true);
     document.addEventListener("keydown",key,true);
     return ()=>{document.removeEventListener("pointerdown",outside,true);document.removeEventListener("click",outside,true);document.removeEventListener("keydown",key,true);};
-  },[popup]);
+  },[popup,tactical]);
   const renderIcon=(icon:typeof icons[number],index:number,hidden=false)=><span key={icon.key} className="unit-status-icon"
     hidden={hidden} role="listitem" tabIndex={hidden?-1:0} title={icon.label} aria-label={icon.label}
+    data-tactical-priority={tactical?iconPriority(icon.key)||undefined:undefined}
     data-status-key={icon.key} data-status-icon={icon.icon} data-status-index={index}>
     <img src={icon.src} alt="" width={32} height={32} draggable={false}/>
     {icon.tag&&<small className="status-icon-tag" aria-hidden="true">{icon.tag}</small>}
     {icon.count!==undefined&&<b className="status-icon-count" aria-hidden="true">{icon.count}</b>}
   </span>;
   const remainingRows=()=>Array.from({length:Math.ceil(hiddenCount/8)},(_,row)=><div className="unit-status-icons" role="list" key={row}>
-    {icons.slice(rowCount+row*8,rowCount+(row+1)*8).map((icon,index)=>renderIcon(icon,rowCount+row*8+index))}
+    {icons.slice(visibleCount+row*8,visibleCount+(row+1)*8).map((icon,index)=>renderIcon(icon,visibleCount+row*8+index))}
   </div>);
   if(!icons.length) return null;
   return <div ref={listRef} id={listId} className={`unit-status-icons status-icons-${placement}`}
     data-status-unit={unit.id} aria-label={`${unit.name}当前状态`} role="list">
-    {icons.map((icon,index)=>overflow&&index>=rowCount ? null : renderIcon(icon,index))}
+    {icons.map((icon,index)=>overflow&&index>=visibleCount ? null : renderIcon(icon,index))}
     {overflow && <span className="status-icons-toggle-slot" role="listitem">
       <button ref={toggleRef} type="button" className="status-icons-toggle" aria-expanded={expanded} aria-controls={popup?`${listId}-popup`:listId}
         aria-label={expanded?`收起${unit.name}的状态`:`展开${unit.name}的全部状态（另${hiddenCount}个）`}
@@ -127,8 +137,15 @@ export function StatusIcons({unit,round,placement="readout",collapsible=false,ex
     </div>}
     {popup&&typeof document!=="undefined"&&(!canvas||canvas.element)&&createPortal(<div ref={popoverRef} id={`${listId}-popup`}
       className="battle battle-status-popover battle-status-paged" style={popupStyle} role="region" aria-label={`${unit.name}其余状态`}>
-      <p>{unit.name} · 其余状态</p>
-      <BattlePages label={`${unit.name}其余状态`} limit={2} resetKey={unit.id}>{remainingRows()}</BattlePages>
+      {tactical?<div className="status-popover-heading">
+        <p>{unit.name} · 其余状态</p>
+        <button type="button" aria-label="关闭状态详情" onClick={()=>{setExpanded(false);toggleRef.current?.focus({preventScroll:true});}}>×</button>
+      </div>:<p>{unit.name} · 其余状态</p>}
+      <BattlePages label={`${unit.name}其余状态`} limit={tactical?4:2} compactControls={tactical} resetKey={unit.id}>
+        {tactical?icons.slice(visibleCount).map((icon,index)=><div className="status-popover-item" key={icon.key}>
+          {renderIcon(icon,visibleCount+index)}<span aria-hidden="true">{icon.label}</span>
+        </div>):remainingRows()}
+      </BattlePages>
     </div>,canvas?.element??document.fullscreenElement??document.body)}
   </div>;
 }

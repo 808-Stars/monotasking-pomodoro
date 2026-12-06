@@ -21,6 +21,7 @@ export interface BattleBeat {
   actionName?: string;
   reactionOf?: string;
   reactionEnd?: boolean;
+  strike?: { index: number; total: number };
 }
 export function theatreEffectFor(e: VisualEvent): string|null {
   if(e.type === "Evade") return "evade";
@@ -66,13 +67,27 @@ export function buildBattleBeats(events: readonly VisualEvent[], speed: number, 
     else result.push({events:[{...event}],duration:0,source:event.source ?? source,actionName,reactionOf});
     if (event.reactionEnd) { result.at(-1)!.reactionEnd = true; returnFromReaction(); }
   }
+  const activeStrikes = new Map<string, BattleBeat[]>();
+  const strikeGroups: BattleBeat[][] = [];
   for (const beat of result) {
     const types = beat.events.map(e => e.type);
+    if (beat.source && types.includes("SkillStart")) {
+      const sequence: BattleBeat[] = [];
+      activeStrikes.set(beat.source, sequence);
+      strikeGroups.push(sequence);
+    }
+    if (beat.source && beat.events.some(event =>
+      (event.type==="Damage" && event.source===beat.source) ||
+      (event.type==="Evade" && (event.source===beat.source || event.target!==beat.source))
+    )) activeStrikes.get(beat.source)?.push(beat);
     const duration = types.includes("Break") ? 760 : types.includes("KO") ? 600 :
       types.includes("SkillStart") ? 360 :
       types.some(t => t === "Damage" || t === "Evade") ? 440 :
       types.includes("IntentChange") ? 360 : types.includes("TargetChange") ? 700 : 480;
     beat.duration = reduced || types.every(t=>t==="StateSync") ? 0 : duration / (Number.isFinite(speed) ? Math.max(1, speed) : 1);
+  }
+  for (const group of strikeGroups) {
+    if (group.length > 1) group.forEach((beat,index) => { beat.strike = {index:index+1,total:group.length}; });
   }
   return result;
 }

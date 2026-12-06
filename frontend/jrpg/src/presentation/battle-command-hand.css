@@ -1,0 +1,222 @@
+.card-unit-commands.card-unit-commands-hand {
+  container-type:size;
+  transform:none;
+  pointer-events:none;
+}
+.actor-command-menu.battle-command-paged.battle-command-hand {
+  display:flex;
+  flex-direction:column;
+  justify-content:end;
+  height:100%;
+  padding:0;
+  border:0;
+  pointer-events:none;
+}
+.battle-command-hand button,.battle-command-hand select { pointer-events:auto; }
+.actor-command-menu.battle-command-hand fieldset { height:auto; }
+.battle-command-hand .command-menu-body { height:auto; }
+.command-hand-pages { outline:none; }
+.command-hand-fan {
+  --hand-card-width:139px;
+  --hand-card-height:clamp(100px,calc(100cqh - 51px),178px);
+  display:flex;
+  justify-content:center;
+  align-items:end;
+  gap:clamp(8px,1cqw,13px);
+  min-height:calc(var(--hand-card-height) + 14px);
+  padding:9px 16px 16px;
+  perspective:1500px;
+}
+.command-hand-slot {
+  flex:0 1 var(--hand-card-width);
+  min-width:0;
+  transform:translateY(var(--fan-drop)) rotate(var(--fan-angle));
+  transform-origin:50% 88%;
+}
+.command-hand-fan[data-direction="1"] { --hand-enter:44px; }
+.command-hand-fan[data-direction="-1"] { --hand-enter:-44px; }
+.command-hand-fan:is([data-direction="1"],[data-direction="-1"]) .command-hand-slot {
+  animation:command-hand-deal 160ms cubic-bezier(.22,.72,.27,1) both;
+}
+@keyframes command-hand-deal {
+  from { transform:translate(calc(var(--hand-enter) + var(--fan-gather)),8px) rotate(0deg) scale(.93);opacity:.35; }
+}
+.actor-command-menu.battle-command-hand .command-hand-fan .command-hand-card {
+  --card-face:var(--hand-slot-face,#273635);
+  --card-edge:#ba9d66;
+  --card-detail:#dfc791;
+  display:grid;
+  width:100%;
+  height:var(--hand-card-height);
+  grid-template-rows:minmax(0,1fr) auto;
+  justify-items:center;
+  align-items:center;
+  gap:7px;
+  padding:clamp(8px,1cqh,13px) 5px 10px;
+  border:1px solid var(--card-edge);
+  border-radius:4px 4px 3px 3px;
+  color:#f4e1b6;
+  background:
+    linear-gradient(160deg,#c5a3551e 0%,transparent 30%,#100d0e62 100%),
+    url("/jrpg/assets/ui/memory-atlas/parchment-subtle-v1.webp") center / 110%,
+    var(--card-face);
+  background-blend-mode:normal,overlay,normal;
+  box-shadow:inset 0 0 0 3px #160f0b45,inset 0 0 0 4px #c0a37037,0 5px 8px #100c0bb0;
+  font-size:clamp(17px,1.85cqw,24px);
+  line-height:1.16;
+  text-align:center;
+  transition:transform 125ms ease,background-color 125ms ease,color 125ms ease;
+}
+.command-hand-slot:nth-child(2n) { --hand-slot-face:#47372c; }
+.actor-command-menu.battle-command-hand .command-hand-fan .command-hand-card[data-hand-tone="ultimate"] { --card-face:#562c2b; }
+.command-hand-card::before {
+  content:"";
+  position:absolute;
+  inset:7px;
+  border:1px solid color-mix(in srgb,var(--card-edge) 51%,transparent);
+  clip-path:polygon(0 0,100% 0,100% 11px,calc(100% - 11px) 11px,calc(100% - 11px) 0,
+    11px 0,11px 100%,calc(100% - 11px) 100%,calc(100% - 11px) calc(100% - 11px),
+    100% calc(100% - 11px),100% 100%,0 100%,0 calc(100% - 11px),11px calc(100% - 11px),11px 11px,0 11px);
+  pointer-events:none;
+}
+.actor-command-menu.battle-command-hand .command-hand-fan .command-hand-card:hover:not(:disabled) {
+  border-color:#e0c697;
+}
+.actor-command-menu.battle-command-hand .command-hand-fan .command-hand-card:focus:not(:disabled) {
+  --card-face:#f1d9a4;
+  --card-edge:#f0d7a3;
+  --card-detail:#513c28;
+  color:#2d2217;
+  background-color:var(--card-face);
+  border-color:var(--card-edge);
+  box-shadow:inset 0 0 0 3px #a97b4833,inset 0 0 0 4px #a9804b75,0 9px 13px #100c0bd0;
+  transform:translateY(-8px);
+}
+.actor-command-menu.battle-command-hand .command-hand-card:focus-visible { outline-offset:3px; }
+.actor-command-menu.battle-command-hand .command-hand-card:disabled { opacity:.76;filter:saturate(.44); }
+.command-hand-slot:has(.command-hand-card:focus,.command-hand-card:hover) { z-index:1; }
+.command-hand-art {
+  display:grid;place-items:center;
+  inline-size:min(73%,68px);block-size:clamp(31px,calc(var(--hand-card-height) - 79px),62px);
+  color:var(--card-detail);
+}
+.battle-command-hand[data-command-branch="root"] .command-hand-art {
+  block-size:clamp(39px,calc(var(--hand-card-height) - 60px),68px);
+}
+.command-hand-emblem {
+  display:block;width:100%;height:100%;
+  mask-repeat:no-repeat;mask-size:contain;mask-position:center;
+  background:var(--card-detail);
+}
+.command-hand-art :is(.camp-item-mark,.item-mark-bitmap) { display:block;width:100%;height:100%;background-repeat:no-repeat;image-rendering:pixelated; }
+.command-hand-art img.camp-item-mark { object-fit:contain; }
+.command-hand-art[data-multiple] { inline-size:81%;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px; }
+.command-hand-art[data-multiple] .command-hand-emblem:nth-child(2) { transform:translateY(-4px); }
+.command-hand-stamp {
+  position:absolute;right:7px;top:7px;padding:1px 4px;
+  border:1px solid currentColor;color:var(--card-detail);font:13px/1.12 SimSun,serif;
+}
+.command-hand-blocked { border-color:#c1b39c78; }
+.command-hand-label { display:grid;justify-items:center;gap:7px;min-width:0;width:100%;overflow-wrap:anywhere; }
+.command-hand-label .command-entry-label { padding:0;letter-spacing:.12em; }
+.command-hand-label small {
+  width:78%;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--card-detail) 36%,transparent);
+  color:var(--card-detail);font:600 16px/1.15 Georgia,SimSun,serif;
+}
+.command-hand-controls,.command-hand-accessory {
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  min-height:27px;color:#f1dfb8;font-size:17px;text-shadow:0 2px 4px #0d0b08;
+}
+.command-hand-accessory { margin-block:0 -3px; }
+.command-hand-accessory p { margin:0; }
+.command-hand-accessory label { display:flex;align-items:center;gap:9px; }
+.command-hand-accessory select { width:auto; }
+.command-hand-empty { min-height:48px;margin:0 auto 10px; }
+.command-hand-pager { display:flex;align-items:center;justify-content:center;gap:10px; }
+.actor-command-menu.battle-command-hand .command-hand-controls button {
+  min-height:29px;padding:2px 7px;text-align:center;
+}
+.actor-command-menu.battle-command-hand :is(.command-hand-controls,.command-hand-pager,.command-hand-confirm-heading) button:focus-visible {
+  color:#f4e1b6;background:#29291e;border-color:#ad9668;box-shadow:none;
+}
+.command-hand-controls button[title],.command-hand-confirm-heading button[title] { min-width:27px;text-align:center; }
+.command-hand-controls kbd + kbd { margin-left:3px; }
+.command-hand-page-label { min-width:4ch;text-align:center;font-variant-numeric:tabular-nums; }
+.command-hand-notice {
+  width:fit-content;min-width:365px;max-width:100%;
+  display:grid;justify-items:center;gap:7px;
+  margin:0 auto 8px;padding:11px 20px;border:1px solid #b89e6b;
+  background:linear-gradient(150deg,#2b3b34,#212722);box-shadow:inset 0 0 0 3px #17191270,0 5px 9px #101318a0;
+}
+.command-hand-notice[data-intent="retreat"] { background:linear-gradient(150deg,#54362b,#2c231e); }
+.command-hand-notice strong { color:#f2dcb0;font-size:23px;font-weight:600; }
+.command-hand-notice p { margin:0;color:#eedbb5; }
+.command-hand-notice > div { display:flex;justify-content:center;gap:10px; }
+.actor-command-menu.battle-command-hand .command-hand-notice button { margin:0;border:1px solid #b698677a; }
+.actor-command-menu.battle-command-hand .command-hand-notice .command-retreat { color:#efbbae; }
+.actor-command-menu.battle-command-hand .command-hand-notice .command-retreat:focus { color:#603323;background:#e3b394; }
+.actor-command-menu.battle-command-hand[data-confirming] {
+  max-width:510px;margin-inline:auto;padding:0 8px 6px;
+}
+.battle-command-hand[data-confirming] fieldset {
+  flex:none;
+  padding:8px 14px 9px;
+  background:linear-gradient(153deg,#29352e,#202822);border:1px solid #ad956e;
+  box-shadow:inset 0 0 0 3px #171912a0,inset 0 0 0 4px #a286533d,0 5px 12px #101318a0;
+}
+.command-hand-confirm-heading {
+  display:flex;align-items:center;gap:11px;padding:0 4px 5px;border-bottom:1px solid #bca67578;
+  color:#f4dfae;
+}
+.command-hand-confirm-heading strong { margin-inline-end:auto;font-size:23px;line-height:1.2; }
+.command-hand-confirm-heading > small { font-size:17px; }
+.actor-command-menu.battle-command-hand .command-hand-confirm-heading button { min-height:25px;padding:0 5px;font-size:15px; }
+.battle-command-hand[data-confirming] .command-menu-body > .command-confirm-context:empty { display:none; }
+.battle-command-hand[data-confirming]:not([data-extra-choices]) .command-menu-body { gap:6px; }
+.actor-command-menu.battle-command-hand[data-confirming] .command-value-row { min-height:28px;padding-block:2px; }
+.actor-command-menu.battle-command-hand[data-confirming] .command-bp-stepper > button {
+  min-height:26px;height:26px;padding-block:0;line-height:1;
+}
+.actor-command-menu.battle-command-hand[data-confirming] .command-confirm-actions > button { min-height:30px; }
+.battle-command-hand .command-confirm-context .command-bp-field > span::after {
+  content:" · F";font:13px/1 Georgia,serif;color:#a89165;
+}
+.command-hand-order { display:flex;justify-content:center;gap:5px;min-height:32px; }
+.command-hand-order-line { display:flex;align-items:center;gap:8px;padding:0 4px; }
+.command-hand-order-line .command-hand-order { flex:1;min-width:0; }
+.command-hand-order-line .command-hand-pager { flex:none;gap:2px; }
+.actor-command-menu.battle-command-hand .command-hand-order-line .command-hand-pager button { padding:1px 4px;min-height:29px; }
+.actor-command-menu.battle-command-hand .command-hand-order > button {
+  flex:1;min-width:0;min-height:31px;padding:2px 4px;border:1px solid #b69a6355;text-align:center;white-space:nowrap;
+}
+.command-hand-order button[data-ordered] { color:#e4c58a;opacity:.9; }
+.command-hand-order small { margin-left:4px; }
+.actor-command-menu.battle-command-hand[data-extra-choices] {
+  max-width:720px;
+}
+.battle-command-hand .command-confirm-context:has(> :nth-child(2)) {
+  grid-template-columns:1fr 1fr;column-gap:14px;
+}
+.battle-command-hand[data-extra-choices] .command-menu-body { gap:3px; }
+.battle-command-hand[data-extra-choices] .command-hand-confirm-heading { padding-bottom:3px; }
+.battle-command-hand[data-extra-choices] .command-confirm-context { padding-block:0; }
+.actor-command-menu.enemy-hand-command {
+  padding:9px 12px;
+  border:1px solid #af8c64;
+  color:#f0dab3;background:linear-gradient(148deg,#473429,#302420);
+  box-shadow:inset 0 0 0 3px #271a15b0,0 5px 10px #0e1615b0;
+}
+.enemy-hand-command fieldset { overflow:visible; }
+.enemy-hand-command .actor-command-options > small { color:#e1bb8b;text-align:center; }
+.actor-command-menu.enemy-hand-command .actor-command-options > button {
+  min-height:40px;border:1px solid #b9996850;
+}
+.battle-card-scene .card-selected .card-target-marker {
+  top:4%;right:auto;left:50%;transform:translateX(-50%);
+  padding:2px 8px;background:#202c29ed;border-color:#dfcaa0;color:#fff1cd;
+  box-shadow:0 2px 0 #1a1b14;
+}
+@media (prefers-reduced-motion:reduce) {
+  .command-hand-fan .command-hand-slot { animation:none !important; }
+  .actor-command-menu.battle-command-hand .command-hand-card { transition:none; }
+}
