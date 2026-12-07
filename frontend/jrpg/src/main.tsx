@@ -12,5 +12,7 @@ import "./features/camp/camp-immersive.css";
 import "./features/camp/camp-materials.css";
 import "./features/camp/camp-module-trims.css";
 import "./features/camp/camp-relic.css";
+import "./features/camp/scene-motifs.css";
 import "./features/camp/shop-front.css";
+import "./features/camp/camp-window-layout.css";
 mountGame(<CloudGame><App /></CloudGame>);

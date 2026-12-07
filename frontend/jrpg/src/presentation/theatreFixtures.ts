@@ -1,15 +1,22 @@
-import {createBattle, type BattleState, type BuffId} from "../game/battle.ts";
+import {createBattle, evaluateEnemyIntent, type BattleState, type BuffId} from "../game/battle.ts";
 import {createGame, type Resource} from "../game/economy.ts";
 import {migrateCamp} from "../game/camp/migrate.ts";
 import {snapshotBuild} from "../game/tavern.ts";
 import {confirmedSkills,ppCapacity} from "../game/confirmedSkills.ts";
+import {battleMedicines} from "../game/camp/medicineEffects.ts";
 
 export type WeaknessPreview = "default" | "weapons" | "elements";
-export type StatusPreview = "default" | "many";
+export type StatusPreview = "default" | "many" | "pressure" | "break";
+export type TheatreParty = 0 | 1 | "full";
 const parties = [
   ["warrior","scholar","cleric","merchant"],
   ["dancer","thief","hunter","apothecary"],
 ];
+const previewPartners = {warrior:"dancer",dancer:"warrior"} as const;
+
+export function fullTheatreBackpack() {
+  return Object.fromEntries(battleMedicines.slice(0,20).map(medicine=>[medicine.id,1]));
+}
 
 /** Direct PP edits are disposable theatre controls, not battle commands. */
 export function withTheatrePP(battle:BattleState,targetId:string,value:number):BattleState {
@@ -33,9 +40,9 @@ export function withConfirmedTheatreSkills(input:BattleState):BattleState {
 }
 
 /** Disposable theatre fixtures only; never read or write player saves. */
-export function createTheatreBattle(resource:Resource|"final", group:number, preview:WeaknessPreview="default", statusPreview:StatusPreview="default", finalStage:1|2=1):BattleState {
+export function createTheatreBattle(resource:Resource|"final", group:TheatreParty, preview:WeaknessPreview="default", statusPreview:StatusPreview="default", finalStage:1|2=1):BattleState {
   const game=migrateCamp(createGame(20261008));
-  game.camp!.party=[...parties[group]];
+  game.camp!.party=group==="full"?["warrior","dancer","cleric","merchant"]:[...parties[group]];
   const battle=createBattle(game,resource==="final"?"coin":resource,resource==="final"?{finalStage,sandbox:true}:{});
   if(resource==="final") battle.finale={stage:finalStage,snapshot:snapshotBuild(game),lockedGame:structuredClone(game)};
   battle.sandbox=true;
@@ -47,7 +54,36 @@ export function createTheatreBattle(resource:Resource|"final", group:number, pre
   for(const u of battle.party) { u.bp=3; u.latent=100; u.hp=Math.floor(u.maxHp*.65); }
   const first=battle.current.findIndex(n=>n.unitId===battle.party[0].id);
   if(first>0) battle.current.unshift(...battle.current.splice(first,1));
-  return statusPreview==="many"?withManyTheatreStatuses(battle):battle;
+  const boss=battle.enemies[0];
+  if(statusPreview==="pressure"){
+    const [hero,ally]=battle.party;
+    hero.hp=Math.ceil(hero.maxHp*.18);
+    hero.statuses.爆破={turns:1,damageStacks:2,potency:120};
+    ally.hp=Math.ceil(ally.maxHp*.24);
+    ally.statuses.沉默={turns:2};
+    boss.shield=1;
+    boss.pendingHeavy=true;
+    boss.intent=evaluateEnemyIntent(battle,boss);
+    const action=battle.next.find(node=>node.unitId===hero.id);
+    if(action)battle.next.push({...action,id:`${action.id}:preview`,kind:"extra"});
+  }
+  if(statusPreview==="break"){
+    boss.shield=0;
+    boss.breakUntil=battle.round+1;
+    battle.current=battle.current.filter(node=>node.unitId!==boss.id);
+  }
+  const prepared=statusPreview==="many"?withManyTheatreStatuses(battle):battle;
+  if(group!=="full")return prepared;
+  const full=withConfirmedTheatreSkills(prepared);
+  full.inventory=fullTheatreBackpack();
+  const active=(job:string)=>confirmedSkills.filter(skill=>skill.job===job&&skill.kind==="active").map(skill=>skill.id);
+  for(const unit of full.party) {
+    if(unit.id!=="warrior"&&unit.id!=="dancer")continue;
+    const partner=previewPartners[unit.id];
+    const ownEX=confirmedSkills.filter(skill=>skill.job===unit.id&&skill.kind==="ex").map(skill=>skill.id);
+    unit.skills=[...active(unit.id),...active(partner),...ownEX];
+  }
+  return full;
 }
 
 /** Replace the dense debug effects, without restarting or mutating the input battle. */

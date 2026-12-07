@@ -14,7 +14,7 @@ export const dungeons=[
   ]}),
   ...bosses.map(b=>article({id:b.id,title:b.name,aliases:b.id==="trial-dragon"?["试艺宗师","裁判","试艺蚀龙","蚀誓灵猫"]:[],category:"dungeons",topic:"四资源首领",portrait:`/jrpg/assets/portraits/${b.portrait}.webp`,summary:`${b.place}的${b.resource}资源首领。${b.focus}`,ruleStatus:"mixed",sourceSections:["§2.5","§10.1",b.id==="gilded-warden"?"§10.4":b.id==="echo-archivist"?"§10.3":b.id==="trial-dragon"?"§10.5":"§10.6","§10.20"],related:["dungeons","ai","advanced","sweeping"],sections:[
     s("identity","身份与职责",p(b.theme),p(b.focus)),
-    s("reward","奖励边界",p(`普通／进阶首次胜利固定获得本门${b.resource}SSR物品，不按85%决定首胜类别。之后对应扫荡才独立抽取资源类别与稀有度。击败表现为失去战斗能力并退离，不是反复击杀。`)),
+    s("reward","奖励边界",p(`普通／进阶首次胜利固定获得本门${b.resource}SSR物品。之后每次扫荡带回一箱，对应难度的箱子在驿站打开时，再独立抽取资源类别与稀有度。击败表现为失去战斗能力并退离，不是反复击杀。`)),
     s("status","机制设计边界",notice("现行约束与待定部分",b.boundary),p("A／B／C按自然月全服统一轮换，普通／进阶同月同变体，没有签类切换入口。详细招式、韧性与优先级以最终公开图鉴为准，不将历史固定循环作为当前AI。")),
   ]})),
   article({id:"advanced",title:"进阶资源挑战",category:"dungeons",topic:"挑战总览",summary:"相同首领的加强版，四个进阶与魔王均定位五星；进阶奖励数量更高但概率不变。",sourceSections:["§10.12—10.19","§12.6","§4.1"],related:["dungeons","sweeping","reward-items","ai"],ruleStatus:"mixed",sections:[

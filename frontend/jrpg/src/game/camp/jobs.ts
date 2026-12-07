@@ -4,6 +4,7 @@ import { jobNames } from "./catalog.ts";
 import { jobSkills } from "./jobData.ts";
 import { migrateCamp } from "./migrate.ts";
 import { supportSlots, hasFeature, features } from "./memory.ts";
+import { memoryLayoutVersion } from "./memoryData.ts";
 export { jobSkills };
 function checkJob(g: GameState, hero: string, job: string) {
   if (
@@ -21,6 +22,22 @@ export function learnedIds(g: GameState, hero: string, job: string) {
     ...Object.keys(g.camp?.skills[hero]?.[job] ?? {}),
   ];
 }
+// Demo has seven regular actives. The twelve-skill roster uses its own 9/11 milestones.
+const demoExThresholds = [5, 7] as const;
+export function demoExAccess(g: GameState, hero: string, slot: 0 | 1) {
+  const migration = g.camp?.memoryMigration;
+  const previousVersion = g.camp?.memoryBook ? migration?.previousVersion : g.camp?.memoryVersion;
+  const flag = previousVersion === memoryLayoutVersion
+    ? [features.ex1, features.ex2][slot]
+    : ["R5C1", "R9C4"][slot];
+  const learned = learnedIds(g, hero, hero).filter(id => id !== `${hero}-8`).length;
+  const required = demoExThresholds[slot];
+  const unlocked = g.camp?.memoryBook
+    ? learned >= required || migration?.previousNodes[flag] !== undefined
+    : hasFeature(g, flag);
+  return { learned, required, unlocked };
+}
+
 export function learningCost(
   g: GameState,
   hero: string,
@@ -104,8 +121,6 @@ export function refundSkill(
 }
 export function unlockSubjob(input: GameState, hero: string, job: string) {
   const g = migrateCamp(structuredClone(input));
-  if (!hasFeature(g, features.subjob))
-    throw Error("需先购买旧忆网“可解锁副职业”节点");
   if (
     !jobNames[hero] ||
     !jobNames[job] ||

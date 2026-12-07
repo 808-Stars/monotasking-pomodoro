@@ -90,10 +90,10 @@ export function availableGemSlots(g: GameState, hero: string): GemSlot[] {
   checkHero(hero);
   if (!g.camp) return [];
   const slots: GemSlot[] = ["helmet", "armor"];
-  if (hasFeature(g, features.weapons))
+  if (g.camp.memoryBook || hasFeature(g, features.weapons))
     slots.push(...(heroStats(hero, g).weapons as GemSlot[]));
-  if (hasFeature(g, features.shield)) slots.push("shield");
-  if (hasFeature(g, features.accessory)) slots.push("accessory1", "accessory2");
+  if (g.camp.memoryBook || hasFeature(g, features.shield)) slots.push("shield");
+  if (g.camp.memoryBook || hasFeature(g, features.accessory)) slots.push("accessory1", "accessory2");
   return slots;
 }
 
@@ -102,7 +102,7 @@ function gemKeys(family: GemFamily, tier: GemTier): string[] {
   return tier === 1 ? [key, family + "Ⅰ"] : [key];
 }
 
-function ownedGemQuantity(
+export function ownedGemQuantity(
   g: GameState,
   family: GemFamily,
   tier: GemTier,

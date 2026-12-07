@@ -2,9 +2,10 @@
   "source": "monopomo-jrpg-demo",
   "base": "/jrpg/",
   "format": "lossless WebP; original dimensions and alpha",
-  "asset_count": 191,
-  "source_bytes": 159057520,
-  "bytes": 114264987,
+  "selection": "runtime references; complete directories for dynamic asset paths; font license retained",
+  "asset_count": 217,
+  "source_bytes": 166152325,
+  "bytes": 121398335,
   "assets": [
     {
       "file": "public/assets/action-icons/axe.webp",
@@ -193,6 +194,66 @@
       "bytes": 669666
     },
     {
+      "file": "public/assets/characters/apothecary.webp",
+      "sha256": "f429470af4a283791d42b51a07a54aa73dfceb594bd5faf9fce4f3e6a5f72557",
+      "source_bytes": 1061135,
+      "bytes": 769966
+    },
+    {
+      "file": "public/assets/characters/cleric-refined.webp",
+      "sha256": "32a2fcfb4e11d5e0f5b62370e3af078fb831a066ff8d38272dd923e74a0b1a75",
+      "source_bytes": 1080712,
+      "bytes": 511766
+    },
+    {
+      "file": "public/assets/characters/cleric.webp",
+      "sha256": "8d9a7692ab703170cfb472bab46cbd227605daa27e21fc83ecaba579cea6c3f6",
+      "source_bytes": 1123279,
+      "bytes": 790602
+    },
+    {
+      "file": "public/assets/characters/dancer.webp",
+      "sha256": "0385b0cc24def3fc312a876cdd41f15ac1a2279c19cea86e8e122bbd3353870c",
+      "source_bytes": 1216168,
+      "bytes": 906468
+    },
+    {
+      "file": "public/assets/characters/hunter.webp",
+      "sha256": "af328432eca4b945efde15dc74b1ff835bb57e1596077d94bf84ab9e311ef633",
+      "source_bytes": 1096772,
+      "bytes": 781936
+    },
+    {
+      "file": "public/assets/characters/merchant.webp",
+      "sha256": "615ac7ffe2de2ad43b379641033248eb9879b8a40fdba46f975124f139fcd65e",
+      "source_bytes": 1224908,
+      "bytes": 914990
+    },
+    {
+      "file": "public/assets/characters/scholar.webp",
+      "sha256": "96d37a68839f408679edd08d351d8df65cecc011d8cb36c272913cff9a1155d6",
+      "source_bytes": 1075325,
+      "bytes": 742806
+    },
+    {
+      "file": "public/assets/characters/thief.webp",
+      "sha256": "79a9e88c119f8bf7f42af8f926628f6ebfeec69c149eecbc512f48536f275f64",
+      "source_bytes": 1092141,
+      "bytes": 747356
+    },
+    {
+      "file": "public/assets/characters/warrior-refined.webp",
+      "sha256": "e1f160f333f11770df5f2101c34d73554593b373608053f0a790025c0cc06627",
+      "source_bytes": 964184,
+      "bytes": 478316
+    },
+    {
+      "file": "public/assets/characters/warrior.webp",
+      "sha256": "80dd102c114ddbb305e88dead87b0aa996d5e268f1db74a06e02160bb3c1ec92",
+      "source_bytes": 1121826,
+      "bytes": 806342
+    },
+    {
       "file": "public/assets/fonts/ark-pixel-12px-proportional-zh_hans.ttf.woff2",
       "sha256": "06daf2fa4a0c0c7262db632c0303456ea1aa274eba47a9f18b08094648b29e0e",
       "source_bytes": 755952,
@@ -289,6 +350,84 @@
       "bytes": 778292
     },
     {
+      "file": "public/assets/items/camp/apothecary-preparations-v2.webp",
+      "sha256": "e94df8237b0405cd8012a30701aac61893b4e4f78f6054c4cd6a4d478aaf0ce0",
+      "source_bytes": 21703,
+      "bytes": 18660
+    },
+    {
+      "file": "public/assets/items/camp/apothecary-reagents-v2.webp",
+      "sha256": "7a89d944bbaab7c3fb348d6acc3d2011c55b583db512fba47a5be6f4099aa393",
+      "source_bytes": 26606,
+      "bytes": 21696
+    },
+    {
+      "file": "public/assets/items/camp/chronicle.webp",
+      "sha256": "d1545209569762448471ec843d4b879dae19ccc684802ce2a0ab5024efdcc7b5",
+      "source_bytes": 65028,
+      "bytes": 36200
+    },
+    {
+      "file": "public/assets/items/camp/formula-dew.webp",
+      "sha256": "7ab6d961440428c93973e97ef05b98b9598239c92f4c5fcc0bc1a97fe6cffa39",
+      "source_bytes": 10180,
+      "bytes": 6340
+    },
+    {
+      "file": "public/assets/items/camp/gems-pixel-v2.webp",
+      "sha256": "b679d40bf386caa6bb80e09e4ebef5226819c88b2f4c0fc22849fc964d6829f9",
+      "source_bytes": 18550,
+      "bytes": 15454
+    },
+    {
+      "file": "public/assets/items/camp/hp-concentrated.webp",
+      "sha256": "ea1b50c370c3ccc2d9f90c1e76120dfcb568bf94997af4f8148c8c420a1c8743",
+      "source_bytes": 6336,
+      "bytes": 4206
+    },
+    {
+      "file": "public/assets/items/camp/mortar.webp",
+      "sha256": "b0b2e2e6e41ed0ba672e88c037f6a1868ddd7520bf963de2d5e2547392380636",
+      "source_bytes": 61978,
+      "bytes": 35556
+    },
+    {
+      "file": "public/assets/items/camp/opening-bench.webp",
+      "sha256": "62e7678c422c1fa6386009e11c0145e84cac0aeb85da749c33549759c4ebb51d",
+      "source_bytes": 70031,
+      "bytes": 40370
+    },
+    {
+      "file": "public/assets/items/camp/pass-mystery.webp",
+      "sha256": "d48faf2f75ac48eb4f44409545b7f8580e16735bdcab8128c42cc0a473a8b57a",
+      "source_bytes": 40610,
+      "bytes": 27542
+    },
+    {
+      "file": "public/assets/items/camp/pass-professional.webp",
+      "sha256": "fbb3b6f9492aa145c17091c973f0f25908f3aa513ca418a994ed661df6cff1be",
+      "source_bytes": 51434,
+      "bytes": 35998
+    },
+    {
+      "file": "public/assets/items/camp/provisions.webp",
+      "sha256": "08a93640188aa33897c840d1a6c062a7f1558068551180166e0d631f4c6b2831",
+      "source_bytes": 65695,
+      "bytes": 37192
+    },
+    {
+      "file": "public/assets/items/camp/refiner.webp",
+      "sha256": "60a827fc012d6b28b306f59b9bb189f17e644def537d14434c7907f87cd00405",
+      "source_bytes": 69572,
+      "bytes": 41738
+    },
+    {
+      "file": "public/assets/items/camp/sealed-coffer.webp",
+      "sha256": "5374371dff08ef06cc9515506fa72598f607909c275c04834ee4b9ebba131623",
+      "source_bytes": 66527,
+      "bytes": 37256
+    },
+    {
       "file": "public/assets/items/medicine-gem-atlas.webp",
       "sha256": "6964b93c037dd29cf5e35b554c6fb5e60f45f7ed895a7fb97f36893445deee27",
       "source_bytes": 638986,
@@ -299,198 +438,6 @@
       "sha256": "b53c38d77544bed6047c2b688a87e5bf193742a11cdddc713a807d75ef677bfe",
       "source_bytes": 1307582,
       "bytes": 1014314
-    },
-    {
-      "file": "public/assets/portraits/apothecary.webp",
-      "sha256": "d2a7b438108c5e6d8137d1f8858f9e593d66f35e6ef3e853edf3cf11f9a48b56",
-      "source_bytes": 1327986,
-      "bytes": 899854
-    },
-    {
-      "file": "public/assets/portraits/cleric-refined.webp",
-      "sha256": "df14abbe3260573f7362304a18df757163b05891794dc816b05cb1e3c00ca113",
-      "source_bytes": 69596,
-      "bytes": 39614
-    },
-    {
-      "file": "public/assets/portraits/cleric.webp",
-      "sha256": "78ace49f47027d60d31ede87c24d9c3f8736e73e119158c36b881ae4a7ed8b53",
-      "source_bytes": 1416830,
-      "bytes": 956082
-    },
-    {
-      "file": "public/assets/portraits/dancer.webp",
-      "sha256": "28e7572baa6466234f046c9dc6f011b81806f9ab817cf890d8b02e301bbddb9a",
-      "source_bytes": 1516678,
-      "bytes": 1021420
-    },
-    {
-      "file": "public/assets/portraits/echo-archivist.webp",
-      "sha256": "7b540155c3b45881f79b43cdf7c31aa78a10d8b3fe410bff9a95ad6899087180",
-      "source_bytes": 1113004,
-      "bytes": 684866
-    },
-    {
-      "file": "public/assets/portraits/final-aberration-bust.webp",
-      "sha256": "f9bc705cb984aed45380d9955b1f4ef7996ae37fd805191e2e46dba18fcda310",
-      "source_bytes": 2666902,
-      "bytes": 2013366
-    },
-    {
-      "file": "public/assets/portraits/final-aberration.webp",
-      "sha256": "f9bc705cb984aed45380d9955b1f4ef7996ae37fd805191e2e46dba18fcda310",
-      "source_bytes": 2666902,
-      "bytes": 2013366
-    },
-    {
-      "file": "public/assets/portraits/gilded-warden.webp",
-      "sha256": "09a9716d5a0f39abcdd86b44e2c7c2c25663bfe27d9960c9d2d4f3b23dc6611c",
-      "source_bytes": 2107303,
-      "bytes": 1633342
-    },
-    {
-      "file": "public/assets/portraits/hunter.webp",
-      "sha256": "f52c4d3dce4b5c12505de4854d236d3eb85146d9ac74fa5401228952e605cf1a",
-      "source_bytes": 1365094,
-      "bytes": 930030
-    },
-    {
-      "file": "public/assets/portraits/merchant.webp",
-      "sha256": "bf073dd57c9f429fecbb22f83986d7b70179e52bb7ad5e5064d9e3b80095a32d",
-      "source_bytes": 1456272,
-      "bytes": 1000242
-    },
-    {
-      "file": "public/assets/portraits/mint-shield.webp",
-      "sha256": "297295fe5c2b8d69440e59e7d851728de32801f8311b9b5630e2c1cc549811c1",
-      "source_bytes": 69100,
-      "bytes": 37770
-    },
-    {
-      "file": "public/assets/portraits/mint-spear.webp",
-      "sha256": "ad685462f102be46c9fa51649ae7ef66b0bc71d45dcd7fe9989383da9feb694a",
-      "source_bytes": 76208,
-      "bytes": 42656
-    },
-    {
-      "file": "public/assets/portraits/prism-core.webp",
-      "sha256": "651da957690f801ee71e89cbc78723502133e155e14083c045023db7ec454ad6",
-      "source_bytes": 2158312,
-      "bytes": 1601166
-    },
-    {
-      "file": "public/assets/portraits/scholar.webp",
-      "sha256": "ccea00e42c89bd8e9d9414b906274832da7251bca424bdd4b79d52d2027849b7",
-      "source_bytes": 1250646,
-      "bytes": 804166
-    },
-    {
-      "file": "public/assets/portraits/thief.webp",
-      "sha256": "f14d45727fa80843b3b61485faf4e4f3a903c4bdb828bbafef873b7c07938c2b",
-      "source_bytes": 1405181,
-      "bytes": 919746
-    },
-    {
-      "file": "public/assets/portraits/trial-grandmaster-bust.webp",
-      "sha256": "487d75af07f7f3597aa09a0efe769f46f259d36b2fb48ada6fa679faba09ac18",
-      "source_bytes": 2033587,
-      "bytes": 1556232
-    },
-    {
-      "file": "public/assets/portraits/trial-grandmaster.webp",
-      "sha256": "487d75af07f7f3597aa09a0efe769f46f259d36b2fb48ada6fa679faba09ac18",
-      "source_bytes": 2033587,
-      "bytes": 1556232
-    },
-    {
-      "file": "public/assets/portraits/warrior-refined.webp",
-      "sha256": "b1f3faa2194f2d33ed7452dbe3500dcd13df1c6c80ca9459e428f6f4ef7e6654",
-      "source_bytes": 72056,
-      "bytes": 39634
-    },
-    {
-      "file": "public/assets/portraits/warrior.webp",
-      "sha256": "67f15a96d7e38db7c6cff8658efbf928f9aa2a96345c4af80d07613ecf1baaee",
-      "source_bytes": 1321792,
-      "bytes": 862254
-    },
-    {
-      "file": "public/assets/scenes/anvil-hall.webp",
-      "sha256": "f78d287aca9bfb56aadd34b60b5c1bb5f7b3dd0de246f676af0ccedebcd9ae9d",
-      "source_bytes": 1762874,
-      "bytes": 1407750
-    },
-    {
-      "file": "public/assets/scenes/apothecary.webp",
-      "sha256": "a95d8b52b2afb4872fc13db632236f33c426a79833d6187ab208831cddcbf19a",
-      "source_bytes": 2031775,
-      "bytes": 1581720
-    },
-    {
-      "file": "public/assets/scenes/archive.webp",
-      "sha256": "e9f950c621f7193a36b2339ef24f0baabc29c50a0ee421a248f186452fc41834",
-      "source_bytes": 1681941,
-      "bytes": 1357692
-    },
-    {
-      "file": "public/assets/scenes/camp-map-roads-aligned-20261018.webp",
-      "sha256": "fa1f098ec9a0549297a8ec5ec0f2f858835fd98dba8b7e08d096ce1c4f6e0f27",
-      "source_bytes": 2928903,
-      "bytes": 2311588
-    },
-    {
-      "file": "public/assets/scenes/hunting-ground.webp",
-      "sha256": "21a96aa29504acb7c0539b02fa5b135b2f7d63d7beb49f398eea73428854bc0d",
-      "source_bytes": 2300482,
-      "bytes": 1819914
-    },
-    {
-      "file": "public/assets/scenes/merchant-shop.webp",
-      "sha256": "e6fa48bfe19544696f031f361d7094889113bd929531d9a59647d6c8dd1496b2",
-      "source_bytes": 1829793,
-      "bytes": 1446244
-    },
-    {
-      "file": "public/assets/scenes/mint-overhead45.webp",
-      "sha256": "ecb0e5121208f5fc7638dd95b3e1df91078f0e906198d1c8b7c7f73ddecb907f",
-      "source_bytes": 340296,
-      "bytes": 184124
-    },
-    {
-      "file": "public/assets/scenes/sanctuary.webp",
-      "sha256": "4eeab8fc6e2031aeccaab8d7ac3a8884945238f420bdf13dd3377383218e8d84",
-      "source_bytes": 1570134,
-      "bytes": 1283992
-    },
-    {
-      "file": "public/assets/scenes/tavern.webp",
-      "sha256": "1634bf0d21a987a2facebe721516487eabdcc8070ee0943a50dbe1cd6c5650be",
-      "source_bytes": 1497140,
-      "bytes": 1223212
-    },
-    {
-      "file": "public/assets/scenes/waystation.webp",
-      "sha256": "dda0cc048d92a608076087d102181858d37cd64700c9d29d57998e77627123a7",
-      "source_bytes": 2644809,
-      "bytes": 1994932
-    },
-    {
-      "file": "public/assets/scenes/world-map-camp-layout-matched-20261018.webp",
-      "sha256": "67c12b3e90adeb791d0c21938504d5085f554bed8588bcbf24c14f9e2b7b091c",
-      "source_bytes": 2661711,
-      "bytes": 2014590
-    },
-    {
-      "file": "public/assets/scenes/world-map-clean-20261008.webp",
-      "sha256": "0ff85947317353eff5f92b98992e6e3404a97a6fcb9bf09cbe4b6c67962caeb6",
-      "source_bytes": 2130119,
-      "bytes": 1785762
-    },
-    {
-      "file": "public/assets/ui/paper-grain.svg",
-      "sha256": "bdcd5346871a795543bf9fa55544eb42c519c0cdca968295c790da09fb288961",
-      "source_bytes": 470,
-      "bytes": 470
     },
     {
       "file": "public/assets/motion/effects/axe.webp",
@@ -649,6 +596,138 @@
       "bytes": 102130
     },
     {
+      "file": "public/assets/portraits/apothecary.webp",
+      "sha256": "d2a7b438108c5e6d8137d1f8858f9e593d66f35e6ef3e853edf3cf11f9a48b56",
+      "source_bytes": 1327986,
+      "bytes": 899854
+    },
+    {
+      "file": "public/assets/portraits/cleric-refined.webp",
+      "sha256": "df14abbe3260573f7362304a18df757163b05891794dc816b05cb1e3c00ca113",
+      "source_bytes": 69596,
+      "bytes": 39614
+    },
+    {
+      "file": "public/assets/portraits/cleric.webp",
+      "sha256": "78ace49f47027d60d31ede87c24d9c3f8736e73e119158c36b881ae4a7ed8b53",
+      "source_bytes": 1416830,
+      "bytes": 956082
+    },
+    {
+      "file": "public/assets/portraits/dancer.webp",
+      "sha256": "28e7572baa6466234f046c9dc6f011b81806f9ab817cf890d8b02e301bbddb9a",
+      "source_bytes": 1516678,
+      "bytes": 1021420
+    },
+    {
+      "file": "public/assets/portraits/echo-archivist.webp",
+      "sha256": "7b540155c3b45881f79b43cdf7c31aa78a10d8b3fe410bff9a95ad6899087180",
+      "source_bytes": 1113004,
+      "bytes": 684866
+    },
+    {
+      "file": "public/assets/portraits/final-aberration-bust.webp",
+      "sha256": "f9bc705cb984aed45380d9955b1f4ef7996ae37fd805191e2e46dba18fcda310",
+      "source_bytes": 2666902,
+      "bytes": 2013366
+    },
+    {
+      "file": "public/assets/portraits/final-aberration.webp",
+      "sha256": "f9bc705cb984aed45380d9955b1f4ef7996ae37fd805191e2e46dba18fcda310",
+      "source_bytes": 2666902,
+      "bytes": 2013366
+    },
+    {
+      "file": "public/assets/portraits/gilded-warden.webp",
+      "sha256": "09a9716d5a0f39abcdd86b44e2c7c2c25663bfe27d9960c9d2d4f3b23dc6611c",
+      "source_bytes": 2107303,
+      "bytes": 1633342
+    },
+    {
+      "file": "public/assets/portraits/hunter.webp",
+      "sha256": "f52c4d3dce4b5c12505de4854d236d3eb85146d9ac74fa5401228952e605cf1a",
+      "source_bytes": 1365094,
+      "bytes": 930030
+    },
+    {
+      "file": "public/assets/portraits/merchant.webp",
+      "sha256": "bf073dd57c9f429fecbb22f83986d7b70179e52bb7ad5e5064d9e3b80095a32d",
+      "source_bytes": 1456272,
+      "bytes": 1000242
+    },
+    {
+      "file": "public/assets/portraits/mint-shield.webp",
+      "sha256": "297295fe5c2b8d69440e59e7d851728de32801f8311b9b5630e2c1cc549811c1",
+      "source_bytes": 69100,
+      "bytes": 37770
+    },
+    {
+      "file": "public/assets/portraits/mint-spear.webp",
+      "sha256": "ad685462f102be46c9fa51649ae7ef66b0bc71d45dcd7fe9989383da9feb694a",
+      "source_bytes": 76208,
+      "bytes": 42656
+    },
+    {
+      "file": "public/assets/portraits/prism-core.webp",
+      "sha256": "651da957690f801ee71e89cbc78723502133e155e14083c045023db7ec454ad6",
+      "source_bytes": 2158312,
+      "bytes": 1601166
+    },
+    {
+      "file": "public/assets/portraits/scholar.webp",
+      "sha256": "ccea00e42c89bd8e9d9414b906274832da7251bca424bdd4b79d52d2027849b7",
+      "source_bytes": 1250646,
+      "bytes": 804166
+    },
+    {
+      "file": "public/assets/portraits/thief.webp",
+      "sha256": "f14d45727fa80843b3b61485faf4e4f3a903c4bdb828bbafef873b7c07938c2b",
+      "source_bytes": 1405181,
+      "bytes": 919746
+    },
+    {
+      "file": "public/assets/portraits/trial-grandmaster-bust.webp",
+      "sha256": "487d75af07f7f3597aa09a0efe769f46f259d36b2fb48ada6fa679faba09ac18",
+      "source_bytes": 2033587,
+      "bytes": 1556232
+    },
+    {
+      "file": "public/assets/portraits/trial-grandmaster.webp",
+      "sha256": "487d75af07f7f3597aa09a0efe769f46f259d36b2fb48ada6fa679faba09ac18",
+      "source_bytes": 2033587,
+      "bytes": 1556232
+    },
+    {
+      "file": "public/assets/portraits/warrior-refined.webp",
+      "sha256": "b1f3faa2194f2d33ed7452dbe3500dcd13df1c6c80ca9459e428f6f4ef7e6654",
+      "source_bytes": 72056,
+      "bytes": 39634
+    },
+    {
+      "file": "public/assets/portraits/warrior.webp",
+      "sha256": "67f15a96d7e38db7c6cff8658efbf928f9aa2a96345c4af80d07613ecf1baaee",
+      "source_bytes": 1321792,
+      "bytes": 862254
+    },
+    {
+      "file": "public/assets/scenes/anvil-hall.webp",
+      "sha256": "f78d287aca9bfb56aadd34b60b5c1bb5f7b3dd0de246f676af0ccedebcd9ae9d",
+      "source_bytes": 1762874,
+      "bytes": 1407750
+    },
+    {
+      "file": "public/assets/scenes/apothecary.webp",
+      "sha256": "a95d8b52b2afb4872fc13db632236f33c426a79833d6187ab208831cddcbf19a",
+      "source_bytes": 2031775,
+      "bytes": 1581720
+    },
+    {
+      "file": "public/assets/scenes/archive.webp",
+      "sha256": "e9f950c621f7193a36b2339ef24f0baabc29c50a0ee421a248f186452fc41834",
+      "source_bytes": 1681941,
+      "bytes": 1357692
+    },
+    {
       "file": "public/assets/scenes/camp-catgirl-20261026/apothecary.webp",
       "sha256": "b3d1f3da6964f1a2cc702bece2514bef2d3a585446b76309f57f220d35f8bd66",
       "source_bytes": 1996316,
@@ -695,6 +774,12 @@
       "sha256": "68f4bfa2ca8310ed668abf369eaf3085d8f0e0051720055c862d380b12c45275",
       "source_bytes": 2047564,
       "bytes": 1672950
+    },
+    {
+      "file": "public/assets/scenes/camp-map-roads-aligned-20261018.webp",
+      "sha256": "fa1f098ec9a0549297a8ec5ec0f2f858835fd98dba8b7e08d096ce1c4f6e0f27",
+      "source_bytes": 2928903,
+      "bytes": 2311588
     },
     {
       "file": "public/assets/scenes/dungeon-remake-20261018/echo-library.webp",
@@ -755,6 +840,84 @@
       "sha256": "aeaeae32e2c1c4c3189c12c0caf1cf4d6035f2082651ce47303590a79a1cf537",
       "source_bytes": 2076189,
       "bytes": 1613612
+    },
+    {
+      "file": "public/assets/scenes/hunting-ground.webp",
+      "sha256": "21a96aa29504acb7c0539b02fa5b135b2f7d63d7beb49f398eea73428854bc0d",
+      "source_bytes": 2300482,
+      "bytes": 1819914
+    },
+    {
+      "file": "public/assets/scenes/memory-book/bulwark-v1.webp",
+      "sha256": "47c1c0c542dc11b3144f48c6fa50ec64733dc45fec29c6dc6d9f40b76832d001",
+      "source_bytes": 2091132,
+      "bytes": 1652728
+    },
+    {
+      "file": "public/assets/scenes/memory-book/casting-v1.webp",
+      "sha256": "be68b50adb7158ed32885a4abb34cddee2cccfd5b3fd0ba37dfa56136071f8f5",
+      "source_bytes": 1793633,
+      "bytes": 1436206
+    },
+    {
+      "file": "public/assets/scenes/memory-book/force-v1.webp",
+      "sha256": "85c29876f7f17f1ff878b86b6cdd2da8de7bda7a7c2a0329dda93c45baba1dd3",
+      "source_bytes": 1838039,
+      "bytes": 1385512
+    },
+    {
+      "file": "public/assets/scenes/memory-book/tempo-v1.webp",
+      "sha256": "b430db27760494b3b5f52f177e21038d764de9726e58bcdc44a2af4f22b6cfdd",
+      "source_bytes": 1711733,
+      "bytes": 1214214
+    },
+    {
+      "file": "public/assets/scenes/memory-book/ward-v1.webp",
+      "sha256": "19a9813a38a9e60ba3e91560bfe997d50d85d097530b139b10c10c9afad0055a",
+      "source_bytes": 1981438,
+      "bytes": 1531672
+    },
+    {
+      "file": "public/assets/scenes/merchant-shop.webp",
+      "sha256": "e6fa48bfe19544696f031f361d7094889113bd929531d9a59647d6c8dd1496b2",
+      "source_bytes": 1829793,
+      "bytes": 1446244
+    },
+    {
+      "file": "public/assets/scenes/mint-overhead45.webp",
+      "sha256": "ecb0e5121208f5fc7638dd95b3e1df91078f0e906198d1c8b7c7f73ddecb907f",
+      "source_bytes": 340296,
+      "bytes": 184124
+    },
+    {
+      "file": "public/assets/scenes/sanctuary.webp",
+      "sha256": "4eeab8fc6e2031aeccaab8d7ac3a8884945238f420bdf13dd3377383218e8d84",
+      "source_bytes": 1570134,
+      "bytes": 1283992
+    },
+    {
+      "file": "public/assets/scenes/tavern.webp",
+      "sha256": "1634bf0d21a987a2facebe721516487eabdcc8070ee0943a50dbe1cd6c5650be",
+      "source_bytes": 1497140,
+      "bytes": 1223212
+    },
+    {
+      "file": "public/assets/scenes/waystation.webp",
+      "sha256": "dda0cc048d92a608076087d102181858d37cd64700c9d29d57998e77627123a7",
+      "source_bytes": 2644809,
+      "bytes": 1994932
+    },
+    {
+      "file": "public/assets/scenes/world-map-camp-layout-matched-20261018.webp",
+      "sha256": "67c12b3e90adeb791d0c21938504d5085f554bed8588bcbf24c14f9e2b7b091c",
+      "source_bytes": 2661711,
+      "bytes": 2014590
+    },
+    {
+      "file": "public/assets/scenes/world-map-clean-20261008.webp",
+      "sha256": "0ff85947317353eff5f92b98992e6e3404a97a6fcb9bf09cbe4b6c67962caeb6",
+      "source_bytes": 2130119,
+      "bytes": 1785762
     },
     {
       "file": "public/assets/status-icons/wood-v2/atlas.webp",
@@ -913,12 +1076,6 @@
       "bytes": 49776
     },
     {
-      "file": "public/assets/ui/battle-entry/theatre-curtain-v1.webp",
-      "sha256": "57aa77b40326cdec1f2981db88a72e78bdac59c47cad9cd3bf2fbd7a2d3a0c4f",
-      "source_bytes": 1310545,
-      "bytes": 852570
-    },
-    {
       "file": "public/assets/ui/battle-frames/battle-casing-ally-blunt-v12.webp",
       "sha256": "d065ca537a601e07451ea9f86fbbc2c4e52049f75a652902274eeac1d68dd235",
       "source_bytes": 487648,
@@ -1009,22 +1166,52 @@
       "bytes": 405876
     },
     {
-      "file": "public/assets/ui/battle-frames/status-binding-pale-gold-v1.webp",
-      "sha256": "84a57d52f8afd780fbd2fd09df30953850cf0cfe2b5d0af484b638c7e92d8c69",
-      "source_bytes": 326721,
-      "bytes": 185766
+      "file": "public/assets/ui/camp-window-skins/window-grain/apothecary.webp",
+      "sha256": "0db3f77a29d52b9e82a50861509bdbab2856a102059ced09f7e524feb5e15d46",
+      "source_bytes": 27010,
+      "bytes": 27010
     },
     {
-      "file": "public/assets/ui/battle-frames/timeline-rail-pale-gold-v1.webp",
-      "sha256": "af356ac7b806d50292c082f56a5e498c1c378e6d0f87c8adfa3a1d661a43bd7f",
-      "source_bytes": 259902,
-      "bytes": 138696
+      "file": "public/assets/ui/camp-window-skins/window-grain/chapel.webp",
+      "sha256": "9f7967bafeefc0cdee2cbb745a22c7390fede9ce06e0ab5a6d1fd713725cf0be",
+      "source_bytes": 43882,
+      "bytes": 43882
     },
     {
-      "file": "public/assets/ui/camp-window-skins/tavern-frame.webp",
-      "sha256": "fce56c7b4392d74aa440b76a0346bdedd1fd30b877a198ef3dd4efbf5af6d35f",
-      "source_bytes": 205860,
-      "bytes": 107540
+      "file": "public/assets/ui/camp-window-skins/window-grain/forge.webp",
+      "sha256": "73c5353b3b75e2c8917f9624e5326fb55a3441772bab7a73fc5a706403a3fd15",
+      "source_bytes": 25838,
+      "bytes": 25838
+    },
+    {
+      "file": "public/assets/ui/camp-window-skins/window-grain/hunting.webp",
+      "sha256": "1fe71ceb569b0c8d45d12e499e938b98dcffb3e7f211cc073fe6554def5f4d81",
+      "source_bytes": 29260,
+      "bytes": 29260
+    },
+    {
+      "file": "public/assets/ui/camp-window-skins/window-grain/library.webp",
+      "sha256": "3076df4a15bca5e1ef0d94e0e695096517782743760b1c3a06566aeac8bbdd58",
+      "source_bytes": 25064,
+      "bytes": 25064
+    },
+    {
+      "file": "public/assets/ui/camp-window-skins/window-grain/shop.webp",
+      "sha256": "7005e7e72e29a6906eb09495ded021077a4eb2760e10026c054b5948da7ba388",
+      "source_bytes": 75846,
+      "bytes": 75846
+    },
+    {
+      "file": "public/assets/ui/camp-window-skins/window-grain/station.webp",
+      "sha256": "1583cb10a71dfcc79154711725ba97f75d8b03d7aad3d85c64a1b9ee64ec4904",
+      "source_bytes": 85688,
+      "bytes": 85688
+    },
+    {
+      "file": "public/assets/ui/camp-window-skins/window-grain/tavern.webp",
+      "sha256": "89cba2d61d98e994db7b3963d56602fdee9aac431a9b343423fd7c5cc3fe2962",
+      "source_bytes": 11572,
+      "bytes": 11572
     },
     {
       "file": "public/assets/ui/memory-atlas/parchment-aged-soft-v2.webp",
@@ -1039,40 +1226,10 @@
       "bytes": 1079426
     },
     {
-      "file": "public/assets/ui/camp-window-skins/textures-refined/tavern.webp",
-      "sha256": "d9b3ece6d28d999de47911614529b437c6b5279957faa747320c2c07040272d3",
-      "source_bytes": 3702574,
-      "bytes": 2296420
-    },
-    {
-      "file": "public/assets/ui/camp-window-skins/traveler-relic/leather-action.webp",
-      "sha256": "f3dd2db292be86f0664729574ef2e2bd558738b4657db034b05727aea0beba99",
-      "source_bytes": 2006569,
-      "bytes": 1041558
-    },
-    {
-      "file": "public/assets/ui/camp-window-skins/traveler-relic/paper-choice.webp",
-      "sha256": "8908ef222eb7c4edc65b7be103ecb2824b28e31309a5354cc02e3eaa6ec9f816",
-      "source_bytes": 1092253,
-      "bytes": 603252
-    },
-    {
-      "file": "public/assets/ui/camp-window-skins/traveler-relic/paper-confirm.webp",
-      "sha256": "14f2370e3b9c2d64a5fd58855c918c6af78a8fa74b559b775dc2864394caf891",
-      "source_bytes": 1584364,
-      "bytes": 871044
-    },
-    {
-      "file": "public/assets/ui/camp-window-skins/traveler-relic/paper-panel.webp",
-      "sha256": "a08364cef1ce14d17904d4d20c9c400f39d9168f24a1da087f7eb97f0a480b06",
-      "source_bytes": 2551674,
-      "bytes": 1518522
-    },
-    {
-      "file": "public/assets/ui/camp-window-skins/traveler-relic/window-frame.webp",
-      "sha256": "cdaf8d68aaeb2d929d7a236dc18884e793dfa694a95f6c01ed0c65880da088d1",
-      "source_bytes": 1235568,
-      "bytes": 604532
+      "file": "public/assets/ui/paper-grain.svg",
+      "sha256": "bdcd5346871a795543bf9fa55544eb42c519c0cdca968295c790da09fb288961",
+      "source_bytes": 470,
+      "bytes": 470
     },
     {
       "file": "public/assets/weakness-icons/pixel-v1/axe.webp",
@@ -1152,6 +1309,5 @@
       "source_bytes": 224,
       "bytes": 120
     }
-  ],
-  "selection": "runtime references; complete directories for dynamic asset paths; font license retained"
+  ]
 }

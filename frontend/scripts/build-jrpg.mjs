@@ -17,7 +17,7 @@ await build({
     outDir: resolve(frontend, 'dist/jrpg'),
     emptyOutDir: true,
     rollupOptions: {
-      input: Object.fromEntries(['index', 'wiki', 'battle-theatre', 'dungeon-departure']
+      input: Object.fromEntries(['index', 'wiki', 'battle-theatre', 'battle-motion-lab', 'dungeon-departure']
         .map(name => [name, resolve(root, `${name}.html`)])),
     },
   },

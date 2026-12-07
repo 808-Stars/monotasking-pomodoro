@@ -29,7 +29,7 @@ export function useSceneFullscreen(shell:RefObject<HTMLElement|null>) {
   },[expanded]);
   useEffect(()=>{
     if(!web||screen)return;
-    // Escape restores webpage mode immediately; Backspace still owns menus.
+    // Escape restores webpage mode immediately.
     const down=(event:KeyboardEvent)=>{
       if(event.key!=="Escape")return;
       event.preventDefault();event.stopImmediatePropagation();
@@ -40,7 +40,7 @@ export function useSceneFullscreen(shell:RefObject<HTMLElement|null>) {
   },[web,screen]);
   function enterWeb(){
     if(expanded||requesting)return;
-    setWeb(true);setNotice("按 Esc 退出网页全屏 · Backspace 返回菜单");
+    setWeb(true);setNotice("按 Esc 退出网页全屏");
     shell.current?.focus({preventScroll:true});
   }
   async function enterScreen(){

@@ -1,11 +1,10 @@
 import { heroStats, type GameState } from "../economy.ts";
-import { memoryLayoutVersion } from "./memoryData.ts";
+import { memoryBookVersion } from "./memoryBook.ts";
 export function migrateCamp(input: GameState, now = Date.now()): GameState {
-  if (input.camp?.memoryVersion === memoryLayoutVersion) return input;
+  if (input.camp?.memoryVersion === memoryBookVersion && input.camp.memoryBook) return input;
   const game = structuredClone(input);
   if (game.camp) {
-    const previousNodes = structuredClone(game.camp.purchasedNodes);
-    const previousSupports = structuredClone(game.camp.supports);
+    const previousNodes = game.camp.purchasedNodes;
     const refundedExp = Object.entries(previousNodes).reduce((sum, [id, paid]) => {
       if (id === "R5C5") return sum;
       if (!Number.isSafeInteger(paid) || paid < 0 || !Number.isSafeInteger(sum + paid))
@@ -15,17 +14,22 @@ export function migrateCamp(input: GameState, now = Date.now()): GameState {
     if (!Number.isSafeInteger(game.exp + refundedExp))
       throw Error("旧忆余额超出安全范围，已保留原存档。");
     game.exp += refundedExp;
-    game.camp.memoryMigration = { previousNodes, previousSupports, refundedExp };
-    game.camp.memoryVersion = memoryLayoutVersion;
+    game.camp.memoryMigration = {
+      previousVersion: game.camp.memoryVersion,
+      previousNodes,
+      previousSupports: structuredClone(game.camp.supports),
+      refundedExp,
+    };
+    game.camp.memoryVersion = memoryBookVersion;
+    game.camp.memoryBook = {};
     game.camp.purchasedNodes = { R5C5: 0 };
-    for (const id of Object.keys(game.camp.supports))
-      game.camp.supports[id] = game.camp.supports[id].slice(0, 1);
     game.camp.migrationNotice = true;
     return clampCampVitals(game);
   }
   game.camp = {
     version: 1,
-    memoryVersion: memoryLayoutVersion,
+    memoryVersion: memoryBookVersion,
+    memoryBook: {},
     monthKey: new Date(now + 4 * 3600000).toISOString().slice(0, 7),
     startedAt: now,
     purchasedNodes: { R5C5: 0 },

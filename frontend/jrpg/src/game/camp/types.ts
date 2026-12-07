@@ -1,3 +1,5 @@
+import type { MemoryBookState } from "./memoryBook.ts";
+
 export interface CampState {
   archives?: {
     monthKey: string;
@@ -6,6 +8,7 @@ export interface CampState {
     dungeonWins?: string[];
     advancedWins?: string[];
     nodes: Record<string, number>;
+    memoryBook?: MemoryBookState;
     days: string[];
     gems: Record<string, number>;
     battles: number;
@@ -13,7 +16,9 @@ export interface CampState {
   }[];
   version: 1;
   memoryVersion?: string;
+  memoryBook?: MemoryBookState;
   memoryMigration?: {
+    previousVersion?: string;
     previousNodes: Record<string, number>;
     previousSupports: Record<string, string[]>;
     refundedExp: number;

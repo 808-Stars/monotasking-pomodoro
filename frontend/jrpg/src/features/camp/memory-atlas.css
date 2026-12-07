@@ -125,18 +125,15 @@
 .memory-chart .memory-node.owned .seal-pins { fill:#e3c789; }
 .memory-atlas.memory-chart .memory-node.disconnected { --seal-edge:#ad9368;--seal-fill:#6b6252; }
 .memory-chart .memory-node-retained { position:absolute;right:4px;top:3px;font-size:10px;color:#826543; }
-.memory-chart .memory-node.selected::after,.memory-chart .memory-node:focus-visible::after {
-  content:"";position:absolute;inset:1px;pointer-events:none;
-  background:linear-gradient(#89523a,#89523a) left top/12px 2px no-repeat,
-    linear-gradient(#89523a,#89523a) left top/2px 12px no-repeat,
-    linear-gradient(#89523a,#89523a) right bottom/12px 2px no-repeat,
-    linear-gradient(#89523a,#89523a) right bottom/2px 12px no-repeat;
+.memory-chart .memory-node.selected::after {
+  content:"";position:absolute;inset:3px;pointer-events:none;
+  border:2px solid #89523a;border-radius:8px;
 }
 .memory-chart .memory-node:hover .memory-node-mark { filter:brightness(1.08); }
 .memory-chart .memory-legend { gap:12px;font-size:14px;color:#716044;margin-top:14px; }
 .memory-chart .memory-legend i { border-radius:0;background:#d7c7a3;border-color:#a59676; }
 .memory-chart .memory-legend .owned { background:#665b40;border-color:#b99b60; }
-.memory-chart .memory-legend .reachable { background:#f0e2bd;border-color:#a07839; }
+.memory-chart .memory-legend .reachable { background:#d9dfbb;border-color:#5a6e40; }
 .memory-atlas.memory-chart .memory-protection-warning { font-size:15px;color:#80684a;padding:0 8px; }
 .memory-chart .memory-inspector {
   grid-column:2;grid-row:2;

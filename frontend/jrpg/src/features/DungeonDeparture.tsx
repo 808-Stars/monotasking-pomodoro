@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, type CSSProperties } from "react";
 import DungeonArt from "./DungeonArt.tsx";
-import { jobs, resourceNames, rewardId, rewards, type GameState, type Resource } from "../game/economy.ts";
+import { battleRewardId, jobs, lootBoxById, lootBoxId, resourceNames, rewardById, type GameState, type Resource } from "../game/economy.ts";
 import { rewardDenominations, rewardTiers } from "../game/rewardRules.ts";
 import { dungeonOrder, doorCleared, doorDiscovery, resourceEncounter, type Difficulty } from "../game/dungeons.ts";
 import { jobNames } from "../game/camp/catalog.ts";
@@ -45,7 +45,8 @@ export default function DungeonDeparture({ resource, game, busy, difficulty, onD
   let bagError = "";
   try { bagCount = Object.values(battleBackpack(game)).reduce((sum, n) => sum + n, 0); }
   catch (error) { bagError = error instanceof Error ? error.message : "请检查背包配置"; }
-  const firstReward = isFinal ? null : rewards.find(r => r.id === rewardId(resource, "SSR", difficulty));
+  const firstReward = isFinal ? null : rewardById(battleRewardId(resource, difficulty, "first"));
+  const lootBox = isFinal ? null : lootBoxById(lootBoxId(resource, difficulty));
   const challengeDisabled = busy || locked || ((!cleared || isFinal) && game.stamina < 20);
 
   useEffect(() => { root.current?.scrollIntoView({ block: "start", behavior: "instant" }); }, [resource]);
@@ -104,9 +105,9 @@ export default function DungeonDeparture({ resource, game, busy, difficulty, onD
               <h3>{cleared ? "首胜已记入旅程" : "首次击退，固定带回"}</h3>
               <div className="departure-reward"><span>SSR</span><div><b>{firstReward?.name ?? "本门SSR奖励物品"}</b><small>固定1件 · 不参与资源类别抽取</small></div></div>
               <h3>{difficulty === "advanced" ? "进阶" : "普通"}扫荡</h3>
-              <p>{cleared ? "此路已通。派出队伍带回资源物品，随后在营地处理。" : `本门${difficulty === "advanced" ? "进阶" : "普通"}首胜后开放。`}</p>
-              <div className="departure-sweeps">{([1, 10] as const).map(n => <button key={n} disabled={busy || !cleared || locked || game.stamina < n * 50} onClick={() => onSweep(n)}><b>{n === 1 ? "单次扫荡" : "十次扫荡"}</b><small>{n * 50}体力</small></button>)}</div>
-              <details className="departure-fineprint"><summary>查看奖励规则</summary><p>{dungeonOrder.map(id => `${resourceNames[id]} ${id === resource ? 85 : 5}%`).join(" / ")}</p><p>再独立抽取稀有度：{rewardTiers.map(tier => `${tier.rarity} ${tier.probability}%`).join(" / ")}。每次抽取独立，无保底；奖励先进入物品库存。</p><p>当前难度N/R/SR/SSR数量档位：{rewardTiers.map(tier => tier[difficulty]).join(" / ")}。每单位对应{dungeonOrder.map(id => `${rewardDenominations[id]}${resourceNames[id]}`).join("、")}；残响为八人各得，资源增益另算。</p><p>正式失败有{difficulty === "advanced" ? "4%" : "25%"}概率获得本门对应N物品。</p></details>
+              <p>{cleared ? `扫荡固定带回${lootBox?.name}，可在驿站开启。` : `本门${difficulty === "advanced" ? "进阶" : "普通"}首胜后开放。`}</p>
+              <div className="departure-sweeps">{([1, 10] as const).map(n => <button key={n} disabled={busy || !cleared || locked || game.stamina < n * 50} onClick={() => onSweep(n)}><b>{n === 1 ? "单次扫荡" : "十次扫荡"}</b><small>{n * 50}体力 · {n}箱</small></button>)}</div>
+              <details className="departure-fineprint"><summary>查看开箱规则</summary><p>{dungeonOrder.map(id => `${resourceNames[id]} ${id === resource ? 85 : 5}%`).join(" / ")}</p><p>每箱再独立判定稀有度：{rewardTiers.map(tier => `${tier.rarity} ${tier.probability}%`).join(" / ")}。所得物品可在驿站提炼。</p><p>当前难度N/R/SR/SSR数量档位：{rewardTiers.map(tier => tier[difficulty]).join(" / ")}。每单位对应{dungeonOrder.map(id => `${rewardDenominations[id]}${resourceNames[id]}`).join("、")}；残响为八人各得，资源增益另算。</p><p>正式失败有{difficulty === "advanced" ? "4%" : "25%"}概率获得本门对应N物品。</p></details>
             </>}
             </BookPager>
           </div>

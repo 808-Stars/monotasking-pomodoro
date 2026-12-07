@@ -2,17 +2,29 @@ import {useEffect} from 'react';
 import {isEditingTarget} from '../../presentation/keyboard.ts';
 
 const pagerSelector='[data-page-count]';
+const pagerControls=':scope > .page-turns';
+const clippingContainer='.book-page-viewport,.modal-content';
 
 function visibleWithin(node:HTMLElement,scope:HTMLElement){
- if(!node.isConnected||!scope.contains(node)||node.closest('[hidden],[inert]'))return false;
+ if(!node.isConnected||!scope.contains(node)||node.closest('[hidden],[inert],[aria-hidden="true"],details:not([open])'))return false;
  const rect=node.getBoundingClientRect();
  if(!rect.width||!rect.height||getComputedStyle(node).visibility==='hidden')return false;
  const overlaps=(box:DOMRect)=>rect.right>box.left&&rect.left<box.right&&rect.bottom>box.top&&rect.top<box.bottom;
  if(!overlaps(scope.getBoundingClientRect()))return false;
  for(let parent=node.parentElement;parent&&parent!==scope;parent=parent.parentElement){
-  if(parent.classList.contains('book-page-viewport')&&!overlaps(parent.getBoundingClientRect()))return false;
+  if(parent.matches(clippingContainer)&&!overlaps(parent.getBoundingClientRect()))return false;
  }
  return true;
+}
+
+function isUsableCampPager(node: HTMLElement | null, root: HTMLElement) {
+ if (node === null || !(Number(node.dataset.pageCount) > 1)) return false;
+ const controls = node.querySelector<HTMLElement>(pagerControls);
+ return controls !== null && visibleWithin(controls, root);
+}
+
+export function findVisibleCampPager(root: HTMLElement) {
+ return Array.from(root.querySelectorAll<HTMLElement>(pagerSelector)).find(node => isUsableCampPager(node, root));
 }
 
 /** One camp-wide owner, independent of focus being inside a pager. */
@@ -23,11 +35,9 @@ export function useCampPagination(enabled:boolean){
   const scope=()=>document.querySelector<HTMLElement>('[data-camp-window]')
    ??document.querySelector<HTMLElement>('.camp-layout #camp-navigation')
    ??document.querySelector<HTMLElement>('.camp-layout');
-  const usable=(node:HTMLElement|null,root:HTMLElement)=>!!node
-   &&Number(node.dataset.pageCount)>1&&visibleWithin(node,root);
   const nearest=(target:EventTarget|null,root:HTMLElement)=>{
    for(let node=target instanceof Element?target.closest<HTMLElement>(pagerSelector):null;node&&root.contains(node);node=node.parentElement?.closest<HTMLElement>(pagerSelector)??null){
-    if(usable(node,root))return node;
+    if(isUsableCampPager(node,root))return node;
    }
    return null;
   };
@@ -44,12 +54,11 @@ export function useCampPagination(enabled:boolean){
    const step=name==='a'||name==='arrowleft'?-1:name==='d'||name==='arrowright'?1:0;
    if(!step)return;
    const root=currentScope();if(!root)return;
-   const pager=nearest(event.target,root)??(usable(lastPager,root)?lastPager:null)
-    ??Array.from(root.querySelectorAll<HTMLElement>(pagerSelector)).find(node=>usable(node,root));
+   const pager=nearest(event.target,root)??(isUsableCampPager(lastPager,root)?lastPager:null)??findVisibleCampPager(root);
    if(!pager)return;
    // Consume even at a page boundary: never fall through into another column.
    event.preventDefault();event.stopImmediatePropagation();lastPager=pager;
-   const button=pager.querySelector<HTMLButtonElement>(`:scope > .page-turns button[data-page-step="${step}"]`);
+   const button=pager.querySelector<HTMLButtonElement>(`${pagerControls} button[data-page-step="${step}"]`);
    if(button&&!button.disabled)button.click();
   };
   document.addEventListener('keydown',key,true);

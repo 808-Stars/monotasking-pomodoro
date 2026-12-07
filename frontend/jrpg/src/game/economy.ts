@@ -3,6 +3,7 @@ import {
   doorCleared,
   doorDiscovery,
   dungeonOrder,
+  dungeons,
   requireDifficulty,
   type Difficulty,
 } from "./dungeons.ts";
@@ -234,7 +235,8 @@ const advancedPrefixes = {
   jp: "有些深奥的",
   gem: "有些奇异的",
 };
-export const rewards = (["normal", "advanced"] as const).flatMap((difficulty) =>
+const difficulties = ["normal", "advanced"] as const;
+const openBoxRewards = difficulties.flatMap((difficulty) =>
   (Object.keys(rewardNames) as Resource[]).flatMap((resource, index) =>
     rewardTiers.map((tier, i) => ({
       id: rewardId(resource, tier.rarity, difficulty),
@@ -249,6 +251,39 @@ export const rewards = (["normal", "advanced"] as const).flatMap((difficulty) =>
     })),
   ),
 );
+const battleRewardNames = {
+  coin: { defeat: "遗落钱袋", first: "铸金库印" },
+  exp: { defeat: "散落书页", first: "馆藏总目" },
+  jp: { defeat: "残缺招谱", first: "宗师手卷" },
+  gem: { defeat: "剥落晶片", first: "矿脉晶心" },
+};
+type BattleRewardSource = "defeat" | "first";
+export function battleRewardId(resource: Resource, difficulty: Difficulty, source: BattleRewardSource) {
+  return `${source}-${rewardId(resource, source === "first" ? "SSR" : "N", difficulty)}`;
+}
+export const rewards = [
+  ...openBoxRewards,
+  ...openBoxRewards.filter(reward => reward.rarity === "N" || reward.rarity === "SSR").map(reward => {
+    const source = reward.rarity === "SSR" ? "first" : "defeat";
+    const name = battleRewardNames[reward.resource][source];
+    return { ...reward, id: battleRewardId(reward.resource, reward.difficulty, source),
+      name: reward.difficulty === "advanced" ? `${name}（进阶）` : name };
+  }),
+];
+
+export function lootBoxId(door: Resource, difficulty: Difficulty) {
+  requireDifficulty(difficulty);
+  return `loot-box-${door}-${difficulty}`;
+}
+export const lootBoxes = difficulties.flatMap(difficulty => dungeonOrder.map(door => ({
+  id: lootBoxId(door, difficulty),
+  name: `${dungeons[door].name}战利品箱${difficulty === "advanced" ? "（进阶）" : ""}`,
+  door,
+  difficulty,
+})));
+export const rewardById = (id: string) => rewards.find(reward => reward.id === id);
+export const lootBoxById = (id: string) => lootBoxes.find(box => box.id === id);
+export const isRewardInventoryItem = (id: string) => !!(rewardById(id) || lootBoxById(id));
 export function rewardValue(g: GameState, resource: Resource, base: number) {
   return g.camp
     ? (resource === "gem" ? Math.ceil : Math.floor)(
@@ -296,53 +331,69 @@ export function sweep(
   const g = structuredClone(input);
   g.stamina -= count * 50;
   g.spent += count * 50;
+  const id = lootBoxId(door, difficulty);
+  g.inventory[id] = (g.inventory[id] ?? 0) + count;
+  return { game: g, rewards: Array<string>(count).fill(id) };
+}
+
+export function openLootBoxes(input: GameState, id: string, count: number) {
+  const box = lootBoxById(id);
+  quantity(count);
+  if (!box || count === 0 || count > (input.inventory[id] ?? 0)) throw Error("箱子或数量无效");
+  const g = structuredClone(input);
+  g.inventory[id] -= count;
   const result: string[] = [];
+  const others = dungeonOrder.filter(resource => resource !== box.door);
   for (let i = 0; i < count; i++) {
-    const r = random(g.rng),
-      v = random(g.rng);
-    const others = dungeonOrder.filter((id) => id !== door);
-    const resource: Resource =
-      r < 0.85 ? door : others[r < 0.9 ? 0 : r < 0.95 ? 1 : 2];
-    const rarity = rewardRarityForRoll(v);
-    const id = rewardId(resource, rarity, difficulty);
-    g.inventory[id] = (g.inventory[id] ?? 0) + 1;
-    result.push(id);
+    const roll = random(g.rng);
+    const resource = roll < 0.85 ? box.door : others[roll < 0.9 ? 0 : roll < 0.95 ? 1 : 2];
+    const rarity = rewardRarityForRoll(random(g.rng));
+    const reward = rewardId(resource, rarity, box.difficulty);
+    g.inventory[reward] = (g.inventory[reward] ?? 0) + 1;
+    result.push(reward);
   }
   return { game: g, rewards: result };
 }
-export function processRewards(
-  input: GameState,
-  resource: Resource,
-  selection: Record<string, number>,
-) {
-  let total = 0;
+
+export function previewRefinement(input: GameState, selection: Record<string, number>) {
+  const totals: Record<Resource, number> = { coin: 0, exp: 0, jp: 0, gem: 0 };
   for (const [id, n] of Object.entries(selection)) {
     quantity(n);
-    const r = rewards.find((r) => r.id === id && r.resource === resource);
-    if (!r || n > (input.inventory[id] ?? 0)) throw new Error("物品或数量无效");
-    total += r.value * n;
+    const reward = rewardById(id);
+    if (!reward || n > (input.inventory[id] ?? 0)) throw new Error("物品或数量无效");
+    totals[reward.resource] += reward.value * n;
   }
-  if (!total) throw new Error("请选择奖励物品");
+  for (const resource of dungeonOrder) totals[resource] = rewardValue(input, resource, totals[resource]);
+  if (!input.camp) totals.exp = Math.max(0, Math.min(totals.exp, 117000 - input.exp));
+  return totals;
+}
+
+export function refineRewards(input: GameState, selection: Record<string, number>) {
+  const totals = previewRefinement(input, selection);
+  if (!Object.values(selection).some(n => n > 0)) throw new Error("请选择奖励物品");
   const g = structuredClone(input);
-  for (const [id, n] of Object.entries(selection)) g.inventory[id] -= n;
-  total = rewardValue(g, resource, total);
-  if (resource === "coin") g.coins += total;
-  if (resource === "exp")
-    g.exp = g.camp ? g.exp + total : Math.min(117000, g.exp + total);
-  if (resource === "jp") jobs.forEach((id) => (g.jp[id] += total));
-  if (resource === "gem")
-    for (let i = 0; i < total; i++) {
-      const name = ["火灼玉", "水澜玉", "木华玉"][
-        Math.floor(random(g.rng) * 3)
-      ];
-      g.gems[name] = (g.gems[name] ?? 0) + 1;
-    }
+  for (const [id, n] of Object.entries(selection)) {
+    if (n > 0) g.inventory[id] -= n;
+  }
+  g.coins += totals.coin;
+  g.exp += totals.exp;
+  for (const id of jobs) g.jp[id] += totals.jp;
+  for (let i = 0; i < totals.gem; i++) {
+    const name = ["火灼玉", "水澜玉", "木华玉"][Math.floor(random(g.rng) * 3)];
+    g.gems[name] = (g.gems[name] ?? 0) + 1;
+  }
+  return { game: g, totals };
+}
+
+export function processRewards(input: GameState, resource: Resource, selection: Record<string, number>) {
+  if (Object.keys(selection).some(id => rewardById(id)?.resource !== resource)) throw Error("物品或数量无效");
+  const { game, totals } = refineRewards(input, selection);
   return {
-    game: g,
+    game,
     summary:
       resource === "jp"
-        ? `八名角色各获得 ${total} 残响`
-        : `${resourceNames[resource]} +${total}`,
+        ? `八名角色各获得 ${totals.jp} 残响`
+        : `${resourceNames[resource]} +${totals[resource]}`,
   };
 }
 export function buyMedicines(input: GameState, cart: Record<string, number>) {
@@ -448,11 +499,11 @@ export function settleBattle(input: GameState, b: Settlement) {
         g.firstWin = true;
         g.achievements.push("初叩金门");
       }
-      drops.push(rewardId(door, "SSR", difficulty));
+      drops.push(battleRewardId(door, difficulty, "first"));
     } else if (b.outcome !== "victory") {
       g.needsRest = false;
       if (random(g.rng) < (difficulty === "advanced" ? 0.04 : 0.25))
-        drops.push(rewardId(door, "N", difficulty));
+        drops.push(battleRewardId(door, difficulty, "defeat"));
     }
     for (const id of drops) g.inventory[id] = (g.inventory[id] ?? 0) + 1;
   }

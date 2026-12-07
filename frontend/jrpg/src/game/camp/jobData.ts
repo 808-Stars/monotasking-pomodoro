@@ -930,7 +930,7 @@ const sourceSkills = [
     kind: "support",
     name: "耐药管理",
     description:
-      "自身韧性获得常驻被动+50%修正，与旧忆网增益独立乘算；不是随机抗性，不减少既有异常层，不清AP。",
+      "自身韧性获得常驻被动+50%修正，与旧忆册增益独立乘算；既有异常层和AP保留。",
   },
   {
     id: "apothecary-ex1",

@@ -7,9 +7,6 @@
  padding:42px;display:flex;flex-direction:column;gap:0;
  --camp-ui-identity:traveler-relic;
 }
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter)::after {
- border-image-width:76px;
-}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter)>header {
  display:flex;align-items:center;flex:none;height:156px;min-height:156px;
  padding:0 24px 12px;gap:26px;border-bottom:2px solid #c0955359;
@@ -36,8 +33,8 @@
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-shop-purse::before {
  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
- border:20px solid transparent;border-image:url('/jrpg/assets/ui/camp-window-skins/traveler-relic/leather-action.webp') 240 fill / 20px;
- filter:saturate(.5) brightness(.74);image-rendering:pixelated;
+ border:1px solid #b18e596b;border-radius:4px;
+ background:linear-gradient(#433127,#33261f);
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-shop-purse>span:first-child {
  display:grid;place-items:center;width:30px;height:30px;border:3px double #dab269;border-radius:50%;
@@ -45,7 +42,7 @@
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-shop-purse b {font-size:27px;color:#ffedcc;font-variant-numeric:tabular-nums}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter)>header>button {
- --camp-button-trim-size:24px;min-width:112px;min-height:64px;padding:12px 22px;font-size:21px;
+ min-width:112px;min-height:64px;padding:12px 22px;font-size:21px;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter)>.modal-content {
  flex:1;min-height:0;padding:12px 24px 0!important;
@@ -71,12 +68,12 @@
  display:flex;gap:10px;padding:0;margin:0;border:0;flex-wrap:nowrap;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-tabs>button {
- --camp-button-trim-size:15px;min-height:46px;padding:9px 23px;font-size:18px;white-space:nowrap;
+ min-height:46px;padding:9px 23px;font-size:18px;white-space:nowrap;
  --camp-text:#f9e9cd;color:#f9e9cd;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-tabs>button[aria-pressed="true"],
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-tabs>button[aria-pressed="true"]:hover:not(:disabled) {
- --camp-text:#3b2923;color:#3b2923;
+ --camp-text:#e2d8c9;color:#e2d8c9;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-tabs>button:not([aria-pressed="true"]):hover:not(:disabled) {
  --camp-text:#f9e9cd;color:#f9e9cd;
@@ -100,18 +97,16 @@
  display:grid;grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:13px;flex:1;min-height:0;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product {
- --camp-button-trim-size:34px;
  display:grid;grid-template-columns:80px minmax(0,1fr) auto;align-items:center;
  width:100%;min-height:0;height:100%;padding:13px 32px;gap:18px;
- color:#493326;border:0;box-shadow:none;overflow:visible;isolation:isolate;
+ color:#e2d8c9;border:0;box-shadow:none;overflow:visible;isolation:isolate;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product::before {
  filter:brightness(.86) saturate(.8);opacity:1;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product:hover:not(:disabled)::before {filter:brightness(.96) saturate(.85)}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product[aria-pressed="true"] {
- --camp-button-trim:url('/jrpg/assets/ui/camp-window-skins/traveler-relic/paper-confirm.webp');
- --camp-button-slice:280 fill;--camp-button-trim-size:34px;color:#302019;
+ color:#e2d8c9;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product[aria-pressed="true"]::before,
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product[aria-pressed="true"]:hover:not(:disabled)::before {
@@ -130,13 +125,13 @@
  font:600 27px/1.2 'Noto Serif SC',SimSun,serif;letter-spacing:1px;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product-description {
- font:17px/1.45 'Microsoft YaHei',sans-serif;color:#72563e;
+ font:17px/1.45 'Microsoft YaHei',sans-serif;color:#e2d8c9;
  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product-price {
- font-size:25px;color:#493326;white-space:nowrap;
+ font-size:25px;color:#e2d8c9;white-space:nowrap;
 }
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product-price small {font-size:17px;color:#72563e}
+.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product-price small {font-size:17px;color:#e2d8c9}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product>.camp-item-mark {
  width:76px;height:76px;padding:8px;position:relative;isolation:isolate;color:#b08b4f;
  background:#392a23;border:2px solid #b89660;box-shadow:inset 0 0 0 3px #241e1a66;
@@ -144,56 +139,52 @@
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-product>.camp-item-mark svg {width:52px;height:52px}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-badge {
- right:34px;bottom:8px;font:13px/1.2 'Microsoft YaHei',sans-serif;color:#825b2c;
+ right:34px;bottom:8px;font:13px/1.2 'Microsoft YaHei',sans-serif;color:#e2d8c9;
 }
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-shelf .page-turns {
- flex:none;min-height:32px;padding:0;margin:0;border:0;color:#e4cba2;gap:16px;
-}
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-shelf .page-turns button {min-height:32px;padding:3px 14px;font-size:15px}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-detail {
- --camp-module-size:58px;--camp-module-slice:240 fill;
- display:grid;grid-template-columns:210px minmax(0,1fr);
+ display:grid;grid-template-columns:minmax(0,1fr) 210px;
  grid-template-rows:minmax(0,1fr) auto auto 70px 22px;
  align-content:stretch;gap:12px 20px;padding:36px 38px 28px;border:0;
- background:transparent;color:#3b2923;
+ background:transparent;color:#e2d8c9;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-detail::after {
  content:'';z-index:-1;filter:none;opacity:1;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-showpiece {
- grid-column:1;grid-row:1 / 3;display:grid;place-items:center;align-self:stretch;border:0;background:none;
+ grid-column:2;grid-row:1 / 3;display:grid;place-items:center;align-self:stretch;border:0;
+ background:radial-gradient(ellipse at center,#ad825437,transparent 72%);
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-showpiece .camp-item-mark {
  width:202px;height:202px;border:0;background:transparent;color:#896438;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-showpiece svg {width:150px;height:150px}
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-intro {grid-row:1 / 3;grid-column:2;align-self:center}
+.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-intro {grid-row:1 / 3;grid-column:1;align-self:end;padding-block-end:12px}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-kind {
- font:15px/1.5 'Microsoft YaHei',sans-serif;letter-spacing:2px;color:#8c6b48;
+ font:15px/1.5 'Microsoft YaHei',sans-serif;letter-spacing:2px;color:#e2d8c9;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-intro h3 {
- font:600 34px/1.3 'Noto Serif SC',SimSun,serif;color:#3b2923;margin:6px 0 15px;letter-spacing:2px;
+ font:600 34px/1.3 'Noto Serif SC',SimSun,serif;color:#e2d8c9;margin:6px 0 15px;letter-spacing:2px;
  padding-bottom:14px;border-bottom:1px solid #a2825559;
 }
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-description {font-size:20px;line-height:1.8;color:#5c4330}
+.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-description {font-size:20px;line-height:1.8;color:#e2d8c9}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-facts {
- grid-row:3;padding:12px 0;border-top:1px solid #a2825559;gap:6px 24px;font-size:17px;color:#70553b;
+ grid-row:3;padding:12px 0;border-top:1px solid #a2825559;gap:6px 24px;font-size:17px;color:#e2d8c9;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-order {grid-row:4;gap:20px;align-items:stretch}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-stepper {gap:6px;align-items:center}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-stepper button {
- --camp-button-trim-size:16px;width:42px;height:48px;min-height:48px;font-size:23px;padding:4px;
+ width:42px;height:48px;min-height:48px;font-size:23px;padding:4px;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-stepper input {
- width:54px;height:44px;min-height:44px;padding:4px;font-size:21px;color:#3b2923;background:#f8ebce;border-color:#aa8757;
+ width:54px;height:44px;min-height:44px;padding:4px;font-size:21px;color:#e2d8c9;background:#302f2c;border-color:#aa8757;
  appearance:textfield;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) input::-webkit-inner-spin-button {appearance:none}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-add {
- --camp-button-trim-size:32px;min-height:70px;padding:10px 20px;font:600 26px/1.3 'Noto Serif SC',SimSun,serif;
- letter-spacing:2px;color:#3b2923;
+ min-height:70px;padding:10px 20px;font:600 26px/1.3 'Noto Serif SC',SimSun,serif;
+ letter-spacing:2px;color:#e2d8c9;
 }
-.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-order-note {grid-row:5;font-size:14px;color:#826444}
+.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-order-note {grid-row:5;font-size:14px;color:#e2d8c9}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-basket {
  display:flex;align-items:center;justify-content:space-between;gap:22px;padding:10px 0 0;
  border-top:2px solid #b88b4e69;color:#e8cfa7;
@@ -205,9 +196,22 @@
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-settle b {font-size:29px;color:#ffe7bc}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-budget {font-size:14px;color:#c8ab85}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-checkout {
- --camp-button-trim-size:23px;min-height:52px;min-width:174px;font-size:22px;
+ min-height:52px;min-width:174px;font-size:22px;
 }
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-basket-list {bottom:76px}
 .modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .camp-window-footnote {
  flex:none;min-height:28px;padding:4px 24px 0;border:0;font-size:13px;
 }
+
+.modal[data-camp-scene][data-camp-window] :is(.formation-reserves,.camp-skill-directory,.storage-columns>section,.camp-skill-detail,.camp-hero-sheet,.camp-archive-page,.memory-inspector,.gem-workbench-current,.camp-processing-tray>article,.camp-confirm) {
+ --camp-module-surface:transparent;--camp-module-edge:transparent;
+ background:#282723;
+ color:#efe7d8;
+ --camp-text:#efe7d8;--ink:#efe7d8;--camp-muted:#c7bbac;--muted:#c7bbac;
+ border:1px solid #bda88038;
+}
+.modal.camp-shop-front[data-camp-scene][data-camp-window]:has(.shop-counter) .shop-counter-order {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+}
+.camp-panel[data-camp-panel="shop"] .camp-confirm { text-align:center; }
+.camp-panel[data-camp-panel="shop"] .camp-confirm button { margin:32px 22px 0; }

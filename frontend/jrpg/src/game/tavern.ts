@@ -1,6 +1,7 @@
 import { jobs, type GameState } from "./economy.ts";
 import { battleBackpack } from "./camp/backpack.ts";
 import { growthFor } from "./camp/memory.ts";
+import type { MemoryBookState } from "./camp/memoryBook.ts";
 import { logicalDate } from "./camp/claims.ts";
 
 export interface BuildSnapshot {
@@ -8,6 +9,7 @@ export interface BuildSnapshot {
   monthKey: string;
   teams: string[][];
   nodes: Record<string, number>;
+  memoryBook?: MemoryBookState;
   growth: ReturnType<typeof growthFor>;
   subjobs: Record<string, string>;
   supports: Record<string, string[]>;
@@ -105,10 +107,11 @@ export function snapshotBuild(g: GameState): BuildSnapshot {
   const teams = [first, jobs.filter((id) => !first.includes(id))];
   teamsValid(teams);
   return structuredClone({
-    version: buildVersion,
+    version: g.camp.memoryBook ? `${buildVersion}-memory-book` : buildVersion,
     monthKey: g.camp.monthKey,
     teams,
     nodes: g.camp.purchasedNodes,
+    ...(g.camp.memoryBook ? { memoryBook: g.camp.memoryBook } : {}),
     growth: growthFor(g),
     subjobs: g.camp.equippedSubjobs,
     supports: g.camp.supports,

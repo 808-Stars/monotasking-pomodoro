@@ -1,0 +1,33 @@
+[data-camp-scene="匠舍"] { --job-hair: #333b4c; --rail-hue: 174deg; --rail-saturation: .55; --rail-light: .86; --scene-motif: url("./motifs/anvil-crayon.webp"); }
+[data-camp-scene="酒馆"] { --job-hair: #963c49; --rail-hue: 305deg; --rail-saturation: 1.15; --rail-light: 1; --scene-motif: url("./motifs/lute-crayon.webp"); }
+[data-camp-scene="商店"] { --job-hair: #bf7046; --rail-hue: 332deg; --rail-saturation: 1.35; --rail-light: 1.04; --scene-motif: url("./motifs/purse-crayon.webp"); }
+[data-camp-scene="书库"] { --job-hair: #58415f; --rail-hue: 246deg; --rail-saturation: .75; --rail-light: .95; --scene-motif: url("./motifs/book-crayon.webp"); }
+[data-camp-scene="圣堂"] { --job-hair: #e4d8cf; --rail-hue: 330deg; --rail-saturation: .24; --rail-light: 1.48; --scene-motif: url("./motifs/lamp-crayon.webp"); }
+[data-camp-scene="驿站"] { --job-hair: #aca2ae; --rail-hue: 246deg; --rail-saturation: .22; --rail-light: 1.24; --scene-motif: url("./motifs/signpost-crayon.webp"); }
+[data-camp-scene="猎场"] { --job-hair: #784c39; --rail-hue: 325deg; --rail-saturation: .76; --rail-light: .88; --scene-motif: url("./motifs/bow-crayon.webp"); }
+[data-camp-scene="药坊"] { --job-hair: #4e6651; --rail-hue: 53deg; --rail-saturation: .61; --rail-light: .93; --scene-motif: url("./motifs/mortar-crayon.webp"); }
+[data-camp-scene="匠舍"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/forge.webp"); }
+[data-camp-scene="酒馆"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/tavern.webp"); }
+[data-camp-scene="商店"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/shop.webp"); --camp-grain-opacity: .12; }
+[data-camp-scene="书库"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/library.webp"); }
+[data-camp-scene="圣堂"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/chapel.webp"); --camp-grain-opacity: .13; }
+[data-camp-scene="驿站"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/station.webp"); }
+[data-camp-scene="猎场"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/hunting.webp"); }
+[data-camp-scene="药坊"] { --camp-texture: url("/jrpg/assets/ui/camp-window-skins/window-grain/apothecary.webp"); --camp-grain-opacity: .12; }
+.camp-window-material::before, .motif-preview::after {
+  content:""; position:absolute; pointer-events:none;
+  right:4%; bottom:5%; width:min(32%, 350px); aspect-ratio:1;
+  background-color:color-mix(in srgb,var(--job-hair) 70%,white);
+  mask:var(--scene-motif) center / contain no-repeat;
+  opacity:.115; transform:rotate(-8deg);
+}
+.camp-window-material::before { z-index:1; width:min(27%, 300px); opacity:.086; }
+.motif-preview{isolation:isolate}
+.motif-preview::after{z-index:-1}
+
+
+/* The standalone motif preview still displays the painted frame. */
+#panel.motif-preview::before {
+  filter:grayscale(1) sepia(1) hue-rotate(var(--rail-hue)) saturate(var(--rail-saturation)) brightness(var(--rail-light));
+}
+.motif-preview[data-camp-scene] { border-color:var(--job-hair); }

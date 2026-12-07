@@ -27,6 +27,7 @@ export function rollMonth(input: GameState, now = Date.now()): GameState {
         ]),
       ],
       nodes: { ...c.purchasedNodes },
+      ...(c.memoryBook ? { memoryBook: structuredClone(c.memoryBook) } : {}),
       days: [...c.claimState.days],
       gems: { ...input.gems },
       battles: input.settledBattleIds.length,

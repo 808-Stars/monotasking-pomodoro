@@ -1,5 +1,6 @@
 import type { GameState, Resource } from "../economy.ts";
-import { clampCampVitals, migrateCamp } from "./migrate.ts";
+import { clampCampVitals } from "./migrate.ts";
+import { memoryBookGrowth, type MemoryPageId } from "./memoryBook.ts";
 import {
   memoryNodes,
   memoryLayoutVersion,
@@ -54,6 +55,7 @@ export function canBuyMemoryNode(
   const n = memoryNodes.find((n) => n.id === id);
   return (
     !!n &&
+    !g.camp?.memoryBook &&
     !hasFeature(g, id) &&
     n.links.some((id) => connected.has(id)) &&
     n.requires.every((id) => hasFeature(g, id))
@@ -61,11 +63,12 @@ export function canBuyMemoryNode(
 }
 export function canUndoMemoryNode(g: GameState, id: string) {
   const n = memoryNodes.find((n) => n.id === id);
-  return !!n && memoryNodeCategory(n) === "ordinary" && hasFeature(g, id);
+  return !!n && !g.camp?.memoryBook && memoryNodeCategory(n) === "ordinary" && hasFeature(g, id);
 }
 export function buyNode(input: GameState, id: string): GameState {
   const n = memoryNodes.find((n) => n.id === id),
-    g = migrateCamp(structuredClone(input));
+    g = structuredClone(input);
+  if (!g.camp) throw Error("旧忆网存档不存在。");
   if (!n || hasFeature(g, id)) throw Error("节点不存在或已购买");
   if (!canBuyMemoryNode(g, id)) throw Error("需先连通节点并满足前置");
   if (g.exp < n.cost) throw Error("旧忆不足");
@@ -110,6 +113,7 @@ export function refundNode(input: GameState, id: string): GameState {
 }
 export function supportSlots(g: GameState) {
   if (!g.camp) return 0;
+  if (g.camp.memoryBook) return 4;
   if (g.camp.memoryVersion !== memoryLayoutVersion)
     return hasFeature(g, "R1C6")
       ? 4
@@ -125,7 +129,7 @@ export function supportSlots(g: GameState) {
   );
 }
 export function growthFor(g: GameState) {
-  const out = {
+  const out = g.camp?.memoryBook ? memoryBookGrowth(g.camp.memoryBook) : {
     maxHp: 0,
     maxSp: 0,
     attack: 0,
@@ -152,7 +156,7 @@ export function growthFor(g: GameState) {
     g.camp && g.camp.memoryVersion !== memoryLayoutVersion
       ? legacyMemoryNodes
       : memoryNodes;
-  for (const n of nodes) {
+  for (const n of g.camp?.memoryBook ? [] : nodes) {
     if (n.kind !== "属性" || !hasFeature(g, n.id)) continue;
     const [name, value] = n.label.split("＋");
     const key = names[name];
@@ -162,6 +166,7 @@ export function growthFor(g: GameState) {
   return out;
 }
 export function resourceMultiplier(g: GameState, r: Resource) {
+  if (g.camp?.memoryBook) return 1;
   if (!g.camp || g.camp.memoryVersion === memoryLayoutVersion) {
     const current: Record<Resource, string> = {
       coin: "R9C9",
@@ -178,4 +183,18 @@ export function resourceMultiplier(g: GameState, r: Resource) {
     gem: ["R1C4", "R1C8"],
   };
   return hasFeature(g, ids[r][1]) ? 3 : hasFeature(g, ids[r][0]) ? 1.5 : 1;
+}
+
+export function refundMemoryStudy(input: GameState, id: MemoryPageId) {
+  const game = structuredClone(input);
+  const ranks = game.camp?.memoryBook?.[id];
+  const last = ranks?.at(-1);
+  if (!ranks || !last) throw Error("本页尚未研习。");
+  if (!(game.inventory["memory-scroll"] > 0)) throw Error("需要 1 张溯流卷。");
+  if (!Number.isSafeInteger(game.exp + last.paid)) throw Error("旧忆余额超出安全范围。");
+  ranks.pop();
+  if (!ranks.length) delete game.camp!.memoryBook![id];
+  game.exp += last.paid;
+  game.inventory["memory-scroll"]--;
+  return clampCampVitals(game);
 }

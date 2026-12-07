@@ -1,7 +1,7 @@
 import { createGame, heroStats, type GameState } from "./economy.ts";
 import { abnormalityTypes, type StatusId } from "./abnormality.ts";
 import { migrateCamp } from "./camp/migrate.ts";
-import { memoryLayoutVersion } from "./camp/memoryData.ts";
+import { memoryBookVersion } from "./camp/memoryBook.ts";
 import type { BattleState, BuffId, Unit } from "./battle.ts";
 import { createSceneCheckpoint, sceneKeyFor, openingDurationMs, type BattleSceneCheckpoint } from "../presentation/battleSceneState.ts";
 export interface Save {
@@ -166,6 +166,7 @@ export async function loadLocalSave(scope = "guest"): Promise<Save> {
       const store = tx.objectStore("checkpoint");
       const r = store.get("current");
       let next: Save;
+      let migrated = false;
       r.onsuccess = () => {
         try {
           const mirror = r.result ? null : localStorage.getItem(mirrorKey(scope));
@@ -176,11 +177,12 @@ export async function loadLocalSave(scope = "guest"): Promise<Save> {
           );
           if(scope !== "guest") next.accountId = scope;
           const migrating = !!raw
-            && raw.game.camp?.memoryVersion !== memoryLayoutVersion
-            && next.game.camp?.memoryVersion === memoryLayoutVersion;
+            && raw.game.camp?.memoryVersion !== memoryBookVersion
+            && next.game.camp?.memoryVersion === memoryBookVersion;
           if (migrating) {
-            store.put(raw, raw.game.camp ? "backup-before-memory-layout5" : "backup-before-camp-v1");
+            store.put(raw, raw.game.camp ? "backup-before-memory-book-v1" : "backup-before-camp-v1");
             next = { ...next, revision: raw.revision + 1 };
+            migrated = true;
           }
           if (!raw && next.game.camp) next.game.camp.migrationNotice = false;
           if (!r.result || migrating) {
@@ -191,7 +193,13 @@ export async function loadLocalSave(scope = "guest"): Promise<Save> {
           reject(error);
         }
       };
-      tx.oncomplete = () => resolve(next);
+      tx.oncomplete = () => {
+        if (migrated) {
+          try { localStorage.setItem(mirrorKey(scope), JSON.stringify(next)); }
+          catch { /* IndexedDB is authoritative. */ }
+        }
+        resolve(next);
+      };
       tx.onabort = () =>
         reject(tx.error ?? Error("首次建档或迁移失败，原存档未修改。"));
       tx.onerror = () => reject(tx.error);
@@ -269,9 +277,9 @@ export async function saveLocalCheckpoint(
         }
         if (r.result && !r.result.game.camp && game.camp) {
           store.put(r.result, "backup-before-camp-v1");
-        } else if (r.result && r.result.game.camp?.memoryVersion !== memoryLayoutVersion
-          && game.camp?.memoryVersion === memoryLayoutVersion) {
-          store.put(r.result, "backup-before-memory-layout5");
+        } else if (r.result && r.result.game.camp?.memoryVersion !== memoryBookVersion
+          && game.camp?.memoryVersion === memoryBookVersion) {
+          store.put(r.result, "backup-before-memory-book-v1");
         } else if (!r.result && previous.game.camp?.migrationNotice) {
           const mirror = localStorage.getItem(mirrorKey(scope));
           if (mirror) store.put(JSON.parse(mirror), "backup-before-camp-v1");
@@ -326,6 +334,9 @@ export async function replaceLocalSave(scope:string,raw:Save):Promise<Save>{
  try{await new Promise<void>((resolve,reject)=>{
   const tx=db.transaction("checkpoint","readwrite"),store=tx.objectStore("checkpoint"),r=store.get("current");
   r.onsuccess=()=>{
+   if (raw.game.camp && raw.game.camp.memoryVersion !== memoryBookVersion
+     && next.game.camp?.memoryVersion === memoryBookVersion)
+    store.put(raw, "backup-before-memory-book-v1");
    if(r.result){
     store.put(r.result,`backup-before-cloud-${Date.now()}`);
     const keys=store.getAllKeys();keys.onsuccess=()=>{

@@ -13,6 +13,8 @@ import {
   previewNodeRefund,
 } from "../../game/camp/memory.ts";
 
+const memoryById = new Map(memoryNodes.map(entry => [entry.id, entry]));
+
 const statKeys = {
   HP: "maxHp",
   SP: "maxSp",
@@ -106,10 +108,18 @@ export default function MemoryAtlas({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const selected = memoryNodes.find((n) => n.id === node)!;
+  const selected = memoryById.get(node)!;
   const owned = hasFeature(g, node);
   const connected = connectedMemoryNodes(g);
-  const reachable = canBuyMemoryNode(g, node, connected);
+  const reachableNodes = new Set(memoryNodes.filter(entry => canBuyMemoryNode(g, entry.id, connected)).map(entry => entry.id));
+  const reachable = reachableNodes.has(node);
+  const needsLink = !owned && !selected.links.some(id => connected.has(id));
+  const needsPrerequisite = !owned && selected.requires.some(id => !hasFeature(g, id));
+  const shortfall = Math.max(0, selected.cost - g.exp);
+  const blockedBy = [
+    ...(needsLink ? ["路线未连通"] : []),
+    ...(needsPrerequisite ? ["前置未满足"] : []),
+  ].join(" · ");
   const category = memoryNodeCategory(selected);
   const undo = canUndoMemoryNode(g, node)
     ? previewNodeRefund(g, node)
@@ -166,16 +176,17 @@ export default function MemoryAtlas({
                   a.links
                     .filter((b) => a.id < b)
                     .map((b) => {
-                      const other = memoryNodes.find((x) => x.id === b)!;
+                      const other = memoryById.get(b)!;
                       const aOwned = connected.has(a.id),
                         bOwned = connected.has(b);
+                      const frontier = (aOwned && reachableNodes.has(b)) || (bOwned && reachableNodes.has(a.id));
                       return (
                         <line
                           key={a.id + b}
                           className={`${a.id === node || b === node ? "inspected " : ""}${
                             aOwned && bOwned
                               ? "traced"
-                              : aOwned || bOwned
+                              : frontier
                                 ? "frontier"
                                 : ""
                           }`}
@@ -190,9 +201,10 @@ export default function MemoryAtlas({
               </svg>
               {memoryNodes.map((x) => {
                 const bought = hasFeature(g, x.id);
-                const open = canBuyMemoryNode(g, x.id, connected);
+                const open = reachableNodes.has(x.id);
                 const nodeCategory = memoryNodeCategory(x);
                 const disconnected = bought && !connected.has(x.id);
+                const status = disconnected ? "已解锁，脱节保留" : bought ? "已解锁" : open ? "路线已就绪" : "待开放";
                 const type =
                   x.kind === "属性"
                     ? "attribute"
@@ -202,7 +214,7 @@ export default function MemoryAtlas({
                 return (
                   <button
                     key={x.id}
-                    aria-label={`${x.id} ${x.label}`}
+                    aria-label={`${x.id} ${x.label}，${status}`}
                     aria-pressed={node === x.id}
                     title="点击在侧栏查看节点详情"
                     className={`memory-node ${type}${type === "attribute" ? ` ${nodeCategory}` : ""} ${bought ? "owned" : open ? "reachable" : "dormant"}${disconnected ? " disconnected" : ""}${node === x.id ? " selected" : ""}`}
@@ -245,14 +257,14 @@ export default function MemoryAtlas({
             </div>
             <div>
               <dt>节点状态</dt>
-              <dd>
+              <dd className="memory-route-status" data-state={owned ? "owned" : !reachable ? "blocked" : shortfall ? "shortfall" : "ready"}>
                 {owned
                   ? connected.has(node)
                     ? "已解锁"
                     : "已解锁 · 脱节保留"
                   : reachable
-                    ? "可解锁"
-                    : "尚未开放"}
+                    ? shortfall ? "旧忆不足" : "可解锁"
+                    : blockedBy}
               </dd>
             </div>
           </dl>
@@ -270,7 +282,7 @@ export default function MemoryAtlas({
                     <span aria-hidden="true">
                       {hasFeature(g, id) ? "✓" : "—"}
                     </span>{" "}
-                    {memoryNodes.find((x) => x.id === id)?.label}
+                    {memoryById.get(id)?.label}
                   </li>
                 ))}
               </ul>
@@ -291,16 +303,16 @@ export default function MemoryAtlas({
             <div className="memory-node-actions">
               <button
                 className="primary"
-                disabled={busy || !reachable || g.exp < selected.cost}
+                disabled={busy || !reachable || shortfall > 0}
                 onClick={onPurchase}
               >
                 唤醒旧忆
               </button>
               <p>
                 {!reachable
-                  ? "先连通路线，并满足所需前置。"
-                  : g.exp < selected.cost
-                    ? `还需 ${(selected.cost - g.exp).toLocaleString("zh-CN")} 旧忆。`
+                  ? "满足上方条件后可唤醒。"
+                  : shortfall
+                    ? `还需 ${shortfall.toLocaleString("zh-CN")} 旧忆。`
                     : "购买前可预览，取消不消耗旧忆。"}
               </p>
             </div>
@@ -323,7 +335,7 @@ export default function MemoryAtlas({
                   {undo.ids.map((id) => (
                     <li key={id}>
                       {id === node ? "主动" : "连带"}：{id}{" "}
-                      {memoryNodes.find((n) => n.id === id)?.label} · 退还{" "}
+                      {memoryById.get(id)?.label} · 退还{" "}
                       {g.camp!.purchasedNodes[id]} 旧忆
                     </li>
                   ))}
@@ -371,7 +383,7 @@ export default function MemoryAtlas({
             <h4>图谱图例</h4>
             <div className="memory-legend" aria-label="节点状态图例">
               <span><i className="owned" />已解锁</span>
-              <span><i className="reachable" />可解锁</span>
+              <span><i className="reachable" />路线已就绪</span>
               <span><i className="dormant" />未连通 / 前置未满足</span>
             </div>
             <div className="memory-legend memory-protection-legend" aria-label="节点分类图例">

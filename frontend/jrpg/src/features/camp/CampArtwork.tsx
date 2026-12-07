@@ -1,5 +1,27 @@
 import { heroStats, type GameState } from "../../game/economy.ts";
 import { jobNames } from "../../game/camp/catalog.ts";
+import { gemFamilies } from "../../game/camp/gems.ts";
+import { learnedIds } from "../../game/camp/jobs.ts";
+
+const medicineArtwork = new Map([
+  ["formula-dew", "/jrpg/assets/items/camp/formula-dew.webp"],
+  ["hp-concentrated", "/jrpg/assets/items/camp/hp-concentrated.webp"],
+]);
+const reagentArt = ["concentrate", "diffuse", "slow", "mix", "salt", "attack-herb", "magic-flower", "defense-fruit", "resistance-bud"];
+const preparedArt = ["sp-concentrated", "revive-concentrated", "bp-concentrated", "hp-full", "sp-full", "revive-full",
+  "hp-spray", "sp-spray", "cleanse-spray"];
+const apothecaryArtwork = new Map<string, { index: number; source: string }>([
+  ...reagentArt.map((id, index) => [id, { index, source: "/jrpg/assets/items/camp/apothecary-reagents-v2.webp" }] as const),
+  ...preparedArt.map((id, index) => [id, { index, source: "/jrpg/assets/items/camp/apothecary-preparations-v2.webp" }] as const),
+]);
+
+function squareSprite(source: string, index: number) {
+  return {
+    backgroundImage: `url("${source}")`,
+    backgroundSize: "300% 300%",
+    backgroundPosition: `${index % 3 * 50}% ${Math.floor(index / 3) * 50}%`,
+  };
+}
 
 /** Presentation only; selection callbacks do not spend or persist resources. */
 export function CampHeroPicker({ value, onSelect }: { value:string; onSelect:(id:string)=>void }) {
@@ -11,24 +33,48 @@ export function CampHeroPicker({ value, onSelect }: { value:string; onSelect:(id
   </div>;
 }
 
-export function CampHeroSheet({ hero, game }: { hero:string; game:GameState }) {
-  const stats=heroStats(hero,game);
+export function CampHeroSheet({ hero, game, profile = "travel" }: {
+  hero:string; game:GameState; profile?:"travel" | "skills" | "supports";
+}) {
+  const stats = profile === "travel" ? heroStats(hero,game) : null;
   return <aside className="camp-hero-sheet" aria-label={`${jobNames[hero]}行旅档案`}>
     <div className="camp-hero-portrait"><img src={`/jrpg/assets/portraits/${hero}.webp`} alt={jobNames[hero]} draggable={false}/></div>
     <h3>{jobNames[hero]}</h3>
     <p className="camp-hero-subjob">副职业 · {jobNames[game.camp?.equippedSubjobs[hero] ?? ""] ?? "未配置"}</p>
-    <dl>
+    {stats ? <dl>
       <div><dt>HP</dt><dd>{game.heroes[hero].hp}<small> / {stats.maxHp}</small></dd></div>
       <div><dt>SP</dt><dd>{game.heroes[hero].sp}<small> / {stats.maxSp}</small></dd></div>
       <div><dt>残响</dt><dd>{game.jp[hero].toLocaleString("zh-CN")}</dd></div>
-    </dl>
-    <p className="camp-sheet-note">八人同行，各有所长</p>
+    </dl> : <dl>
+      <div><dt>已学主职主动</dt><dd>{learnedIds(game, hero, hero).length}</dd></div>
+      {profile === "skills" && <div><dt>可用残响</dt><dd>{game.jp[hero].toLocaleString("zh-CN")}</dd></div>}
+    </dl>}
+    {profile === "travel" && <p className="camp-sheet-note">八人同行，各有所长</p>}
   </aside>;
 }
 
 export function CampItemMark({ id }: { id:string }) {
-  const basic=id==='hp'||id.startsWith('hp-')?0:id==='sp'||id.startsWith('sp-')?1:id==='cleanse'||id.startsWith('cleanse-')?2:id==='revive'||id.startsWith('revive-')?3:id==='bp'?4:
-    id==='gem'||id.includes('火灼玉')?5:id.includes('水澜玉')?6:id.includes('木华玉')?7:-1;
+  const medicineSrc = medicineArtwork.get(id);
+  if (medicineSrc) return <img src={medicineSrc} alt="" className="camp-item-mark camp-medicine-art" draggable={false}/>;
+  const apothecarySprite = apothecaryArtwork.get(id);
+  if (apothecarySprite) return <span className="camp-item-mark mark-bitmap camp-apothecary-art" data-apothecary-art={id} aria-hidden="true">
+    <i className="item-mark-bitmap" style={squareSprite(apothecarySprite.source, apothecarySprite.index)}/>
+  </span>;
+  const job = id.startsWith("certificate-") ? id.slice("certificate-".length) : "";
+  if (Object.hasOwn(jobNames,job)) return <span aria-hidden="true" className="camp-item-mark guild-warrant"><img src={`/jrpg/assets/head-logos/${job}.webp`} alt=""/></span>;
+  if (id.startsWith("shop-pass-")) {
+    const src = id.endsWith("mystery") ? "/jrpg/assets/items/camp/pass-mystery.webp" : "/jrpg/assets/items/camp/pass-professional.webp";
+    return <img src={src} alt="" className="camp-item-mark camp-pass-art" draggable={false}/>;
+  }
+  const gemIndex = gemFamilies.findIndex(family => id === family ||
+    (id.startsWith(family) && /^[ⅠⅡⅢⅣ]$/.test(id.slice(family.length))));
+  if (gemIndex >= 0) {
+    return <span className="camp-item-mark mark-bitmap camp-gem-art" data-family={gemFamilies[gemIndex]} aria-hidden="true">
+      <i className="item-mark-bitmap" style={squareSprite("/jrpg/assets/items/camp/gems-pixel-v2.webp", gemIndex)}/>
+    </span>;
+  }
+  const medicine = ["hp","sp","cleanse","revive","bp"].findIndex(name=>id===name || id.startsWith(name+"-"));
+  const basic = id === "gem" ? 5 : medicine;
   if(basic>=0)return <span className="camp-item-mark mark-bitmap" aria-hidden="true"><i className="item-mark-bitmap" style={{backgroundImage:'url("/jrpg/assets/items/medicine-gem-atlas.webp")',backgroundSize:'400% 200%',backgroundPosition:`${(basic%4)/3*100}% ${basic>=4?100:0}%`}}/></span>;
   const type=(id.includes("certificate")||id.startsWith("shop-pass-"))?"certificate":id.includes("scroll")?"scroll":
     id.includes("flower")?"flower":id==="coin"?"coin":id.includes("gem")||/[玉晶石]/.test(id)?"gem":

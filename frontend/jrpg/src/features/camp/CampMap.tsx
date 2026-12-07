@@ -3,13 +3,13 @@ import { jobNames } from "../../game/camp/catalog.ts";
 
 // Keep coordinates on the same 16:9 plane as the illustration, including cropping.
 const places = [
-  { x: 19, y: 49, purpose: "尘玉分析 · 镶嵌与炼成" },
+  { x: 19, y: 49, purpose: "尘玉镶嵌与炼成" },
   { x: 49, y: 78, purpose: "补给 · 阵容 · 记录与榜单" },
   { x: 27, y: 69, purpose: "普通 · 专业 · 神秘货架" },
   { x: 71, y: 28, purpose: "首领图鉴 · 旅程成就" },
-  { x: 50, y: 25, purpose: "残响引导 · 职业技能" },
-  { x: 78, y: 71, purpose: "整队 · 副职业配置" },
-  { x: 29, y: 27, purpose: "旧忆图谱 · 成长规划" },
+  { x: 50, y: 25, purpose: "职业技能 · 辅助配置" },
+  { x: 78, y: 71, purpose: "整队 · 副职业 · 开箱与提炼" },
+  { x: 29, y: 27, purpose: "旧忆册 · 全队成长" },
   { x: 82, y: 48, purpose: "背包 · 药品调和与分解" },
 ];
 

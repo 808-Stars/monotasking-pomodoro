@@ -1,3 +1,5 @@
+import CampJourney from "./features/camp/CampJourney.tsx";
+import CampWindowFootnote from "./features/camp/CampWindowFootnote.tsx";
 import {SceneDisplayControls,SceneOverlay,SceneSurface} from "./presentation/SceneDisplay.tsx";
 import {CloudStatus,CloudRuntimeNote} from "./cloud/CloudGame.tsx";
 import {DialogueText} from './features/camp/DialogueText.tsx';
@@ -10,13 +12,12 @@ import {
 } from "./presentation/battlePreferences.ts";
 import { PixelEffect } from "./presentation/Motion.tsx";
 import { bossAppearance } from "./presentation/enemyArt.ts";
+import CampCodex from "./features/camp/CampCodex.tsx";
 import DungeonDeparture from "./features/DungeonDeparture.tsx";
 import {
   dungeons,
   dungeonOrder,
   doorCleared,
-  doorDiscovery,
-  resourceEncounter,
   type Difficulty,
 } from "./game/dungeons.ts";
 import CampPanel from "./features/camp/CampPanel.tsx";
@@ -24,14 +25,14 @@ import {BookPager,ItemPages} from "./features/PageTurns.tsx";
 import {useCampPagination} from "./features/camp/useCampPagination.ts";
 import TavernPanel from "./features/camp/TavernPanel.tsx";
 import CampMap from "./features/camp/CampMap.tsx";
-import { CampItemMark } from "./features/camp/CampArtwork.tsx";
+import { StationLootBoxes, StationRefinery } from "./features/camp/StationRewards.tsx";
+import { WarehouseItemIcon } from "./features/camp/WarehouseItem.tsx";
 import { jobNames } from "./game/camp/catalog.ts";
 import { reconcileBackpack } from "./game/camp/backpack.ts";
 import {hasShopAccess} from "./game/camp/shop.ts";
 import { migrateCamp, clampCampVitals } from "./game/camp/migrate.ts";
-import { features, hasFeature } from "./game/camp/memory.ts";
 import { isMonthExpired, rollMonth } from "./game/camp/month.ts";
-import BattleView, { Gauge, intentInfo } from "./features/BattleView.tsx";
+import BattleView, { Gauge } from "./features/BattleView.tsx";
 import {
   resolveCommand,
   resolveEnemy,
@@ -47,13 +48,11 @@ import {
   expForLevel,
   jobs,
   resourceNames,
-  rewards,
-  rewardId,
-  rewardValue,
+  lootBoxById,
+  rewardById,
   medicines,
   grantStamina,
   buyMedicines,
-  processRewards,
   sweep,
   settleBattle,
   type Resource,
@@ -72,7 +71,7 @@ const scenes = [
     job: "warrior",
     symbol: "砧",
     line: "这道旧刃口还能用。把石头放到灯下，我替你看看。",
-    options: ["分析尘玉", "镶嵌尘玉", "合成尘玉", "升阶尘玉", "查看尘玉库存"],
+    options: ["镶嵌尘玉", "合成尘玉", "升阶尘玉", "查看尘玉库存"],
     resource: "gem",
   },
   {
@@ -88,7 +87,6 @@ const scenes = [
     symbol: "衡",
     line: "今天还是老样子吗？新到的货还没上架，要不要先看看？",
     options: [
-      "清点带回来的东西",
       "看看你有什么货",
       "来点狠货怎么样",
       "来点……你懂的",
@@ -108,7 +106,7 @@ const scenes = [
     job: "cleric",
     symbol: "祈",
     line: "灯还亮着。坐一会儿吧，我们慢慢理清那些残响。",
-    options: ["引导残响", "学习职业技能", "配置辅助技能", "查看EX资格", "查看PP专属指令"],
+    options: ["学习职业技能", "配置辅助技能", "查看EX资格", "查看PP专属指令"],
     resource: "jp",
   },
   {
@@ -116,14 +114,14 @@ const scenes = [
     job: "thief",
     symbol: "途",
     line: "车还没走。先把同行的人定下来，再检查行装。",
-    options: ["调整出战队伍", "办理副职业资格"],
+    options: ["调整出战队伍", "办理副职业资格", "打开战利品箱", "使用提炼机"],
   },
   {
     name: "猎场",
     job: "hunter",
     symbol: "迹",
     line: "弓弦松了半寸。走过的路也是这样，得停下来看看。",
-    options: ["研习旧忆", "看看成长进度"],
+    options: ["翻阅旧忆册"],
     resource: "exp",
   },
   {
@@ -143,7 +141,8 @@ const spritePosition = (index: number, columns: number, rows: number) => {
 };
 type Page = "camp" | "map" | "dungeon" | "final";
 type Modal =
-  | "process"
+  | "loot-boxes"
+  | "refinery"
   | "shop"
   | "party"
   | "codex"
@@ -195,12 +194,10 @@ export default function App() {
   const [campEntry, setCampEntry] = useState("");
   const [shopTier, setShopTier] = useState(0);
   const [clockNow, setClockNow] = useState(Date.now());
-  const [codexSearch, setCodexSearch] = useState("");
   useEffect(() => {
     const id = setInterval(() => setClockNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, []);
-  const [selection, setSelection] = useState<Record<string, number>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
   const [dropList, setDropList] = useState<string[]>([]);
   const director = useBattleDirector();
@@ -476,7 +473,7 @@ export default function App() {
         b.sandbox
           ? "沙盒重战结束。正式HP、SP、药品库存未消耗。"
           : b.outcome === "victory"
-            ? `${dungeons[b.resource ?? "coin"].boss}已被击退。本门${b.difficulty === "advanced" ? "进阶" : "普通"}扫荡已开放，首胜奖励已入物品库存，请前往${scenes[dungeons[b.resource ?? "coin"].scene].name}处理。`
+            ? `${dungeons[b.resource ?? "coin"].boss}已被击退。本门${b.difficulty === "advanced" ? "进阶" : "普通"}扫荡已开放，首胜奖励已入仓库，可前往驿站提炼。`
             : "本次挑战结束。下次非沙盒挑战消耗20体力，并自动恢复全八人；背包药品不会补满。",
       );
     });
@@ -486,10 +483,10 @@ export default function App() {
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    setSelection({});
     setCart({});
     setNotice("");
     setCampEntry(entry);
+    if (campReady) campViewport.current?.scrollIntoView({block:"center",behavior:"instant"});
     setModal(m);
   }
   function closeModal() {
@@ -534,16 +531,10 @@ export default function App() {
     resource = (current.resource ?? "coin") as Resource;
   const codexDoor = save.battle?.resource ?? door;
   const codexDifficulty = save.battle?.difficulty ?? difficulty;
-  const codexEncounter = resourceEncounter(codexDoor, codexDifficulty);
-  const codexDiscovery = doorDiscovery(g, codexDoor, codexDifficulty);
-  const total = rewardValue(
-      g,
-      resource,
-      rewards
-        .filter((r) => r.resource === resource)
-        .reduce((sum, r) => sum + r.value * (selection[r.id] ?? 0), 0),
-    ),
-    cost = medicines.reduce((sum, m) => sum + m.price * (cart[m.id] ?? 0), 0);
+  const cost = medicines.reduce((sum, m) => sum + m.price * (cart[m.id] ?? 0), 0);
+  const drops = new Map<string, number>();
+  for (const id of dropList) drops.set(id, (drops.get(id) ?? 0) + 1);
+  const receivedBoxes = dropList.some(id => !!lootBoxById(id));
   const change = (
     id: string,
     n: number,
@@ -556,29 +547,28 @@ export default function App() {
       [id]: Math.max(0, Math.min(max, Math.floor(Number.isFinite(n) ? n : 0))),
     });
   function option(i: number) {
-    if (current.resource && i === 0) {
-      open("process");
-      return;
-    }
-    if (scene === 0) open("gem", ["", "equip", "forge", "upgrade", "inventory"][i]);
+    if (scene === 0) open("gem", ["equip", "forge", "upgrade", "inventory"][i]);
     if (scene === 1) {
       if (i === 0) open("stamina");
       else open("tavern", ["", "party", "supports", "bag", "gem", "compare", "records", "boards"][i]);
     }
-    if (scene === 5) open("party", i === 0 ? "party" : "subjob");
+    if (scene === 5) {
+      if (i < 2) open("party", i === 0 ? "party" : "subjob");
+      else open(i === 2 ? "loot-boxes" : "refinery");
+    }
     if (scene === 2) {
-      if(i===4){open("shop","warehouse");return;}
-      setShopTier(i - 1);
+      if(i===3){open("shop","warehouse");return;}
+      setShopTier(i);
       open("shop");
     }
     if (scene === 3) open(i ? "achievements" : "codex");
-    if (scene === 4) open("jp", ["", "skills", "supports", "ex", "pp"][i]);
+    if (scene === 4) open("jp", ["skills", "supports", "ex", "pp"][i]);
     if (scene === 6) open("exp");
     if (scene === 7) open("medicine", ["bag", "craft", "dismantle"][i]);
   }
   return (
     <div className={`app-shell ${!save.battle && reducedMotion ? "motion-reduced" : ""}`}>
-      {campPulse > 0 && !save.battle && !reducedMotion && (
+      {campPulse > 0 && !modal && !save.battle && !reducedMotion && (
         <PixelEffect
           effect={campEffect}
           token={campPulse}
@@ -678,7 +668,7 @@ export default function App() {
           </nav>
           <SceneSurface kind={page}>
           {page === "camp" ? (
-            <div className="camp-layout" ref={campViewport}>
+            <div className="camp-layout" data-window-open={!!modal} ref={campViewport}>
               {campView === "map" ? (
                 <CampMap scenes={scenes} onEnter={enterCampScene} onAdventure={() => {
                   setCampNavOpen(false);
@@ -790,10 +780,10 @@ export default function App() {
                         disabled={
                           busy ||
                           (scene === 2 &&
-                            i === 2 &&
+                            i === 1 &&
                             !hasShopAccess(g,1)) ||
                           (scene === 2 &&
-                            i === 3 &&
+                            i === 2 &&
                             !hasShopAccess(g,2))
                         }
                         onClick={() => option(i)}
@@ -801,8 +791,8 @@ export default function App() {
                         <span>{text}</span>
                         <small>
                           {scene === 2 &&
-                          (i === 2 || i === 3) && !hasShopAccess(g,i-1)
-                            ? `需${i===2?"专业":"神秘"}购买凭证`
+                          (i === 1 || i === 2) && !hasShopAccess(g,i)
+                            ? `需${i===1?"专业":"神秘"}购买凭证`
                             : null}
                         </small>
                       </button>
@@ -891,9 +881,11 @@ export default function App() {
         <div className="modal-backdrop" onClick={closeModal}>
           <section
             className={
-              modal === "exp" && g.camp ? "modal memory-modal" : `modal camp-game-window${modal === "shop" ? " camp-shop-front" : ""}`
+              `modal camp-game-window${modal === "shop" ? " camp-shop-front" : ""}`
             }
+            data-camp-page={modal === "stamina" || modal === "achievements" ? "reading" : "workspace"}
             data-camp-window={modal}
+            data-camp-entry={campEntry || modal}
             data-camp-resource={resource}
             data-camp-scene={current.name}
             ref={modalDialog}
@@ -905,7 +897,7 @@ export default function App() {
             <div className="camp-window-material" aria-hidden="true" />
             <header>
               <div className="camp-window-heading">
-                {modal!=="exp"&&<img className="camp-window-host" src={`/jrpg/assets/portraits/${current.job}.webp`} alt="" draggable={false}/>}
+                <img className="camp-window-host" src={`/jrpg/assets/portraits/${current.job}.webp`} alt="" draggable={false}/>
                 <div>
                 <span className="eyebrow">
                   {modal === "exp" && g.camp
@@ -915,19 +907,15 @@ export default function App() {
                 <h2 id="modal-title">
                   {
                     {
-                      process: {
-                        coin: "清点古币",
-                        exp: "研习旧忆",
-                        jp: "引导残响",
-                        gem: "分析尘玉",
-                      }[resource],
+                      "loot-boxes": "打开战利品箱",
+                      refinery: "提炼机",
                       shop: "商店",
                       party: campEntry === "subjob" ? "副职业资格" : "出战编队",
                       codex: save.battle?.finale
                         ? "终刻魔王 · 图鉴待接入"
-                        : `${dungeons[save.battle?.resource ?? door].boss} · 图鉴`,
+                        : "首领图鉴",
                       jp: ({skills:"职业技能",supports:"辅助技能",ex:"EX资格",pp:"PP专属指令"} as Record<string,string>)[campEntry] ?? "职业与残响",
-                      exp: g.camp ? "旧忆网" : "队伍成长",
+                      exp: g.camp ? "旧忆册" : "队伍成长",
                       gem: ({equip:"尘玉镶嵌",forge:"尘玉合成",upgrade:"尘玉升阶",inventory:"尘玉库存"} as Record<string,string>)[campEntry] ?? "尘玉匣",
                       stamina: "酒馆补给",
                       medicine: ({bag:"战斗背包",craft:"药品调和",dismantle:"药品分解"} as Record<string,string>)[campEntry] ?? "随身药品",
@@ -947,7 +935,15 @@ export default function App() {
               </button>
             </header>
             <div className="modal-content">
-              <BookPager key={`${modal}:${campEntry}`} label="窗口" passthrough={modal==="exp"}>
+              <BookPager key={`${modal}:${campEntry}`} label="窗口" passthrough={
+                (modal === "medicine" && ["bag", "craft", "dismantle"].includes(campEntry)) ||
+                (modal === "tavern" && ["party", "compare", "supports", "bag", "gem", "records", "boards"].includes(campEntry)) ||
+                (modal === "jp" && ["skills", "supports", "pp", "ex"].includes(campEntry)) ||
+                (modal === "gem" && ["equip", "forge", "upgrade", "inventory"].includes(campEntry)) ||
+                (modal === "party" && ["party", "subjob"].includes(campEntry)) ||
+                modal === "exp" || modal === "loot-boxes" || modal === "refinery" ||
+                modal === "codex" || modal === "achievements" || modal === "shop"
+              }>
               {modal === "tavern" && g.camp && (
                 <TavernPanel
                   key={`tavern:${campEntry}`}
@@ -985,88 +981,11 @@ export default function App() {
                     onCommit={commitCamp}
                   />
                 )}
-              {modal === "process" && (
-                <>
-                  <p>
-                    确认后统一消耗物品。
-                    {resource === "jp"
-                      ? "每位角色分别获得全部价值，不分摊。"
-                      : resource === "gem"
-                        ? "只生成三种基础Ⅰ阶尘玉，每颗家族独立判定，各1/3。"
-                        : "奖励不会自动处理。"}
-                  </p>
-                  <ItemPages label="待处理战利品" size={4} className="camp-processing-tray">
-                        {rewards
-                          .filter((r) => r.resource === resource)
-                          .map((r) => (
-                            <article className="camp-loot-item" data-rarity={r.rarity} key={r.id}>
-                              <CampItemMark id={r.resource==="gem"?"gem":r.resource==="exp"?"scroll":r.resource==="jp"?"certificate":"coin"}/>
-                              <div className="camp-loot-description">
-                                <span className={`rarity ${r.rarity}`}>
-                                  {r.rarity}
-                                </span>{" "}
-                                {r.name}
-                                <small>库存 {g.inventory[r.id] ?? 0} · 单件价值 {rewardValue(g, resource, r.value)}</small>
-                              </div>
-                              <label className="camp-loot-quantity">处理数量
-                                <input
-                                  aria-label={`${r.name}处理数量`}
-                                  type="number"
-                                  disabled={busy}
-                                  min="0"
-                                  max={g.inventory[r.id] ?? 0}
-                                  value={selection[r.id] ?? 0}
-                                  onChange={(e) =>
-                                    change(
-                                      r.id,
-                                      Number(e.target.value),
-                                      setSelection,
-                                      selection,
-                                      g.inventory[r.id] ?? 0,
-                                    )
-                                  }
-                                />
-                              </label>
-                              <div className="camp-loot-yield"><small>预计收益</small><b>
-                                {rewardValue(
-                                  g,
-                                  resource,
-                                  (selection[r.id] ?? 0) * r.value,
-                                )}
-                              </b></div>
-                            </article>
-                          ))}
-                  </ItemPages>
-                  <div className="modal-actions">
-                    <span>
-                      预计获得 <b>{total}</b> {resourceNames[resource]}
-                    </span>
-                    <button
-                      disabled={busy || !total}
-                      className="primary"
-                      onClick={() =>
-                        void run(async () => {
-                          const before = ref.current!.game;
-                          const r = processRewards(before, resource, selection);
-                          await commit(r.game);
-                          setSelection({});
-                          setNotice(
-                            resource === "gem"
-                              ? `${r.summary}：${Object.entries(r.game.gems)
-                                  .map(
-                                    ([k, v]) =>
-                                      `${k} +${v - (before.gems[k] ?? 0)}`,
-                                  )
-                                  .join(" / ")}`
-                              : r.summary,
-                          );
-                        })
-                      }
-                    >
-                      {busy ? "处理中…" : "确认处理"}
-                    </button>
-                  </div>
-                </>
+              {modal === "loot-boxes" && (
+                <StationLootBoxes game={g} revision={save.revision} busy={busy} onCommit={commitCamp} />
+              )}
+              {modal === "refinery" && (
+                <StationRefinery game={g} revision={save.revision} busy={busy} onCommit={commitCamp} />
               )}
               {!g.camp && modal === "shop" && (
                 <>
@@ -1274,148 +1193,16 @@ export default function App() {
                   </p>
                 </>
               )}
-              {modal === "achievements" && (
-                <section className="camp-archive-page">
-                  <h3>{g.firstWin ? "◆" : "◇"} 初叩金门</h3>
-                  <p>
-                    {g.firstWin
-                      ? "已首次战胜铸金监守·普通"
-                      : "尚未达成：首次战胜铸金监守·普通"}
-                  </p>
-                  <p className="muted">
-                    成就只记录经历，不提供任何资源或属性奖励。
-                  </p>
-                  <p>
-                    已发现尘玉：
-                    {[
-                      ...new Set([
-                        ...Object.keys(g.gems),
-                        ...(g.camp?.archives ?? []).flatMap((a) =>
-                          Object.keys(a.gems),
-                        ),
-                      ]),
-                    ].join("、") || "暂无"}
-                  </p>
-                  <h3>已归档旅程</h3>
-                  {(g.camp?.archives ?? []).map((a) => (
-                    <article key={a.monthKey}>
-                      <b>{a.monthKey}</b>
-                      <p>
-                        消耗体力 {a.spent} · 战斗 {a.battles}场 · 首胜{" "}
-                        {a.firstWin ? "已达成" : "未达成"} · 打卡{" "}
-                        {a.days.length}天 · 旧忆投资{" "}
-                        {Object.values(a.nodes).reduce((x, y) => x + y, 0)}
-                      </p>
-                    </article>
-                  ))}
-                </section>
-              )}
+              {modal === "achievements" && <CampJourney game={g} />}
               {modal === "codex" && save.battle?.finale && (
                 <p>
                   独立魔王AI与图鉴待接入；本地原型暂使用监守AI，不能当作正式魔王机制信息。
                 </p>
               )}
               {modal === "codex" && !save.battle?.finale && (
-                <>
-                  <div className="camp-codex-frontispiece">
-                    <img src={`/jrpg/assets/portraits/${bossAppearance(codexDoor).portraitId}.webp`} alt="" draggable={false}/>
-                    <div><span>书库藏录 · 首领档案</span><h3>{dungeons[codexDoor].boss}</h3><p>区分已经发现的信息，与可能出现的机制。</p></div>
-                  </div>
-                  {!save.battle && (
-                    <div className="inline">
-                      {dungeonOrder.map((id) => (
-                        <button
-                          key={id}
-                          aria-pressed={id === door}
-                          onClick={() => {
-                            setDoor(id);
-                            setDifficulty("normal");
-                          }}
-                        >
-                          {dungeons[id].boss}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {!save.battle && (
-                    <div className="inline difficulty-tabs" role="group" aria-label="图鉴难度">
-                      <button
-                        aria-pressed={difficulty === "normal"}
-                        onClick={() => setDifficulty("normal")}
-                      >
-                        普通资料
-                      </button>
-                      <button
-                        aria-pressed={difficulty === "advanced"}
-                        onClick={() => setDifficulty("advanced")}
-                      >
-                        进阶资料
-                      </button>
-                    </div>
-                  )}
-                  <input
-                    aria-label="检索图鉴"
-                    placeholder="检索技能名或机制"
-                    value={codexSearch}
-                    onChange={(e) => setCodexSearch(e.target.value)}
-                  />
-                  <h3>本月实际发现</h3>
-                  <p>
-                    {codexDifficulty === "advanced" ? "进阶" : "普通"}{" "}
-                    {"★".repeat(codexEncounter.stars)} · 原型共用动作库 · HP{" "}
-                    {codexEncounter.hp} / Shield {codexEncounter.shield}
-                  </p>
-                  <p>
-                    已发现弱点：
-                    {codexEncounter.weaknesses
-                      .map((w) =>
-                        (
-                          save.battle?.discoveredWeaknesses ??
-                          codexDiscovery.weaknesses
-                        ).includes(w)
-                          ? w
-                          : "?",
-                      )
-                      .join(" / ")}
-                  </p>
-                  <h3>永久资料 · 可能出现的招式</h3>
-                  {Object.entries(intentInfo)
-                    .filter(([name, data]) =>
-                      (name + data.detail).includes(codexSearch),
-                    )
-                    .map(([name, data]) => (
-                      <div className="codex-entry" key={name}>
-                        <h3>
-                          {name}{" "}
-                          <small>
-                            {(
-                              save.battle?.discoveredSkills ??
-                              codexDiscovery.skills
-                            ).includes(name)
-                              ? "已目击"
-                              : "可能招式 · 未目击"}
-                          </small>
-                        </h3>
-                        <p>{data.detail}</p>
-                      </div>
-                    ))}
-                  <h3>动态优先级 · DEMO ONLY AI</h3>
-                  <ol>
-                    <li>有待发重剑：重剑清算。</li>
-                    <li>没有物攻提升：核账。</li>
-                    <li>至少两名存活角色HP≤60%，或有人防御：金砂迸射。</li>
-                    <li>否则：铸金斩。</li>
-                  </ol>
-                  <p>
-                    半血首次获得物防提升3轮。物攻提升使物理伤害×1.5；物防/属防提升使对应承伤×0.75。同类只延长持续时间，最多9轮。
-                  </p>
-                  <p>
-                    Break立即删除本轮和下一轮全部未执行节点；再下一轮恢复盾与合法行动。Break不隐藏下一Intent。速度变化只重新排序下一轮，不重新抽速度因子。
-                  </p>
-                  <p>
-                    PP：受伤与造成Break后积累。主职业药师可在道具页使用“节约”，其余专属指令尚待接入。
-                  </p>
-                </>
+                <CampCodex game={g} door={codexDoor} difficulty={codexDifficulty}
+                  battle={save.battle} onDoor={id => { setDoor(id); setDifficulty("normal"); }}
+                  onDifficulty={setDifficulty}/>
               )}
               {notice && (
                 <p className="inline-notice" role="status">
@@ -1424,7 +1211,7 @@ export default function App() {
               )}
               </BookPager>
             </div>
-            {modal!=="exp"&&<footer className="camp-window-footnote"><span>{current.name} · 灯火之内</span><span><kbd>A / ←</kbd> 上一页　<kbd>D / →</kbd> 下一页　<kbd>Backspace</kbd> 返回</span></footer>}
+            <CampWindowFootnote scene={current.name}/>
           </section>
         </div>
       )}
@@ -1441,11 +1228,17 @@ export default function App() {
                 <span className="eyebrow">REWARDS</span>
                 <h2>旅途的收获</h2>
               </div>
-              <button autoFocus onClick={() => setDropList([])}>
-                收下 →
-              </button>
+              <div className="station-reward-actions">
+                <button type="button" onClick={() => {
+                  setDropList([]);
+                  enterCamp();
+                  enterCampScene(5);
+                  open(receivedBoxes ? "loot-boxes" : "refinery");
+                }}>前往驿站</button>
+                <button autoFocus onClick={() => setDropList([])}>收下 →</button>
+              </div>
             </header>
-            <p>已进入奖励背包。前往对应设施处理后才会转化为资源。</p>
+            <p>{receivedBoxes ? "战利品箱已进入仓库，在驿站开箱处开启。" : "奖励物品已进入仓库，可在驿站的提炼机兑换。"}</p>
             {!reducedMotion && (
               <PixelEffect
                 effect="reward"
@@ -1455,28 +1248,20 @@ export default function App() {
               />
             )}
             <ItemPages label="战利品" size={8} className="reward-grid">
-              {dropList.map((id, i) => {
-                const r = rewards.find((r) => r.id === id)!;
-                const rewardIndex = r.iconIndex;
+              {[...drops].map(([id, count], i) => {
+                const reward = rewardById(id);
+                const box = lootBoxById(id);
+                if (!reward && !box) return null;
                 return (
                   <article
-                    className={`reward ${r.rarity}`}
-                    key={i}
+                    className={`reward ${reward?.rarity ?? ""}`}
+                    key={id}
                     style={{ animationDelay: `${i * 0.05}s` }}
                   >
-                    <span className="rarity">{r.rarity}</span>
-                    <span className="reward-glyph">
-                      <span
-                        className={`item-sprite reward-sprite${r.difficulty === "advanced" ? " advanced-reward-sprite" : ""}`}
-                        style={{
-                          backgroundPosition: spritePosition(rewardIndex, 4, 4),
-                        }}
-                        role="img"
-                        aria-label={r.name}
-                      />
-                    </span>
-                    <b>{r.name}</b>
-                    <small>{resourceNames[r.resource]} · 待处理</small>
+                    <span className="rarity">{reward?.rarity ?? "战利品箱"}</span>
+                    <span className="reward-glyph"><WarehouseItemIcon id={id} /></span>
+                    <b>{reward?.name ?? box?.name} ×{count}</b>
+                    <small>{reward ? `${resourceNames[reward.resource]} · 待提炼` : "待开启"}</small>
                   </article>
                 );
               })}

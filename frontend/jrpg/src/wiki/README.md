@@ -26,7 +26,7 @@
 
 ## 链接与数据更新
 
-词条：`/jrpg/wiki.html?entry=break`；章节：`/jrpg/wiki.html?entry=break#two-rounds`；分类：`/jrpg/wiki.html?category=combat`；搜索：`/jrpg/wiki.html?search=PP`。
+词条：`/wiki.html?entry=break`；章节：`/wiki.html?entry=break#two-rounds`；分类：`/wiki.html?category=combat`；搜索：`/wiki.html?search=PP`。
 
 正常页面跳转保留原生前进／后退、新标签与复制地址行为，不要求服务器路由重写。搜索和文章只通过React文本渲染，不接受任意HTML。剧透放入`spoiler`块，默认折叠且不加入搜索正文；摘要和章节标题也不得直接泄露结局。
 

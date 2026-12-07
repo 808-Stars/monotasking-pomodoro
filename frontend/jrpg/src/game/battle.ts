@@ -9,9 +9,8 @@ import {
 } from "./dungeons.ts";
 import { medicineEffects, battleMedicines } from "./camp/medicineEffects.ts";
 import { appendBattleLog, type BattleLogEntry } from "./battleLog.ts";
-import { learnedIds } from "./camp/jobs.ts";
+import { demoExAccess, learnedIds } from "./camp/jobs.ts";
 import { jobSkills } from "./camp/jobData.ts";
-import { features, hasFeature } from "./camp/memory.ts";
 import { confirmedSkills, confirmedById, ppCapacity } from "./confirmedSkills.ts";
 import { confirmedEffect, weaponTypes } from "./confirmedSkillEffects.ts";
 import type { BuildSnapshot } from "./tavern.ts";
@@ -699,8 +698,9 @@ export function createBattle(
         ...(sub && game.camp.subjobUnlocks[u.id]?.includes(sub) ? [sub] : []),
       ];
       u.skills = [...new Set(jobs.flatMap((j) => learnedIds(game, u.id, j)))];
-      for(const [flag,suffix] of [[features.ex1,"ex1"],[features.ex2,"ex2"]] as const)
-        if(hasFeature(game,flag)&&skillBook[`${u.id}-${suffix}`])u.skills.push(`${u.id}-${suffix}`);
+      for (const [slot, suffix] of [[0, "ex1"], [1, "ex2"]] as const)
+        if (demoExAccess(game, u.id, slot).unlocked && skillBook[`${u.id}-${suffix}`])
+          u.skills.push(`${u.id}-${suffix}`);
       u.supports = [...(game.camp.supports[u.id] ?? [])];
     }
   if (!living(party).length)
